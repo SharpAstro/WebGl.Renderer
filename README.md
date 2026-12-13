@@ -1,4 +1,6 @@
-# WebGl.Renderer
+# SharpAstro.WebGl
+
+The package of the WebGl.Renderer repo (namespace `WebGl.Renderer`).
 
 WebGL2 rendering backend for [DIR.Lib](https://github.com/SharpAstro/DIR.Lib)'s
 `Renderer<TSurface>`, hosted in Blazor WebAssembly. The browser sibling of
