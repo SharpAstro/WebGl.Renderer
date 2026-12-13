@@ -1,6 +1,6 @@
 ﻿<!-- Sdk.Razor (not plain Sdk) is load-bearing: it enables the static-web-assets pipeline that
      ships wwwroot/*.js inside the NuGet package and surfaces it to consuming Blazor apps at
-     _content/WebGl.Renderer/*.js with zero consumer wiring, and it compiles the WebGlCanvas
+     _content/SharpAstro.WebGl/*.js (the SDK's _content/$(PackageId)) with zero consumer wiring, and it compiles the WebGlCanvas
      Razor component (the reusable hi-dpi canvas host). -->
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
@@ -10,10 +10,6 @@
          of this id; the move (and SharpAstro.DIR 12.0 under it) is why 2.0 is a major release. The assembly,
          the csproj and the namespace keep their names. -->
     <PackageId>SharpAstro.WebGl</PackageId>
-    <!-- The static web assets stay at _content/WebGl.Renderer/: the SDK defaults this to _content/$(PackageId),
-         which the new id would have moved, and this library imports its own modules by that path
-         (WebGlRenderer, WebGlCanvas, CanvasTextOverlay) as consumers' pages do. -->
-    <StaticWebAssetBasePath>_content/WebGl.Renderer</StaticWebAssetBasePath>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -36,6 +32,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="WebGl.Renderer.Tests" />
+    <!-- StaticAssetsTests reads it: the static web assets are served at _content/$(PackageId), and StaticAssets.BasePath
+         must say the same. -->
+    <AssemblyMetadata Include="PackageId" Value="$(PackageId)" />
   </ItemGroup>
 
   <!--

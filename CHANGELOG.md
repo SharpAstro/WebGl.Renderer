@@ -6,6 +6,15 @@ The version NUMBER is not here: it lives in `src/Directory.Build.props` (`Versio
 build job reads that property back rather than restating it, so a package can never declare a version
 this file disagrees with. Bump it there and add the entry here, in the same commit.
 
+## 2.1
+
+**The JS modules are served at `_content/SharpAstro.WebGl/`**, following the package id, instead of
+`_content/WebGl.Renderer/`, where 2.0 pinned them. The Razor SDK serves a library's wwwroot at
+`_content/$(PackageId)/`, so the pin was the odd one out; it is gone, and `StaticAssets.BasePath` is the one place the
+library names the path for its three imports (`WebGlRenderer`, `WebGlCanvas`, `CanvasTextOverlay`), with the
+version query they share. `StaticAssetsTests` holds it to the package id. A consumer changes nothing: the library
+imports its own modules, and no consumer page loads them by path. A page that preloads one moves its URL.
+
 ## 2.0
 
 **The package moves under the `SharpAstro.` prefix** (SharpAstro/.github#20), on DIR.Lib's own move: `WebGl.Renderer`

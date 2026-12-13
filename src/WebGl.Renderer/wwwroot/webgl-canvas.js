@@ -1,7 +1,7 @@
 // @ts-check
 // webgl-canvas.js — hi-dpi backing-buffer sizing + resize/dpr observation for WebGlCanvas.razor.
 // Loaded by the component via IJSRuntime module import as
-// ./_content/WebGl.Renderer/webgl-canvas.js (static web asset, same mechanism as
+// ./_content/SharpAstro.WebGl/webgl-canvas.js (static web asset, same mechanism as
 // webgl-renderer.js). One export pair: attach()/detach().
 //
 // Ownership: this module owns canvas.width/height from attach() through every subsequent report.
