@@ -143,7 +143,7 @@ public sealed class WebInputMappingTests
             ("ArrowUp", "ArrowUp"), ("ArrowDown", "ArrowDown"), ("ArrowLeft", "ArrowLeft"), ("ArrowRight", "ArrowRight"),
             ("Home", "Home"), ("End", "End"), ("PageUp", "PageUp"), ("PageDown", "PageDown"),
             ("Enter", "Enter"), ("Escape", "Escape"), ("Tab", "Tab"), (" ", "Space"),
-            ("Backspace", "Backspace"), ("Delete", "Delete"),
+            ("Backspace", "Backspace"), ("Delete", "Delete"), ("ContextMenu", "ContextMenu"),
             ("=", "Equal"), ("-", "Minus"), (".", "Period"), (",", "Comma"), ("/", "Slash"),
             ("\\", "Backslash"), (";", "Semicolon"), ("'", "Quote"), ("`", "Backquote"),
         };

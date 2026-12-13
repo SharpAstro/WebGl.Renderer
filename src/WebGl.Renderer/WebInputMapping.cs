@@ -68,6 +68,8 @@ public static class WebInputMapping
         " " => InputKey.Space,
         "Backspace" => InputKey.Backspace,
         "Delete" => InputKey.Delete,
+        // The Menu / Application key (InputKey.Menu, new in DIR.Lib 11.114); a browser names it ContextMenu in Key and Code.
+        "ContextMenu" => InputKey.Menu,
         "+" or "=" => InputKey.Plus,
         "-" => InputKey.Minus,
         "." => InputKey.Period,
