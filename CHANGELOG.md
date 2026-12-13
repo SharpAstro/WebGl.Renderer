@@ -16,6 +16,10 @@ derives it from the package id). A consumer moves its `WebGl.Renderer` and `DIR.
 graph holding an old id beside a package that depends on the new one restores the same assembly twice (CS0433),
 which is why this is a major release. `WebGl.Renderer` is deprecated on nuget.org.
 
+One behaviour change comes with the newer DIR.Lib: the browser's Menu key (`ContextMenu`) now maps to `InputKey.Menu`,
+which DIR.Lib added in 11.114 and SDL already produces. `EveryKeySdlProducesIsReachableFromTheBrowser` caught it
+missing as soon as the build took a DIR.Lib that has the key.
+
 ## 1.41
 
 **Built against DIR.Lib 11.81 (was 11.79).** No renderer code change; a lockstep release with Console.Lib and
