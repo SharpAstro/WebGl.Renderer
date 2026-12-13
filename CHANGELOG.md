@@ -6,6 +6,16 @@ The version NUMBER is not here: it lives in `src/Directory.Build.props` (`Versio
 build job reads that property back rather than restating it, so a package can never declare a version
 this file disagrees with. Bump it there and add the entry here, in the same commit.
 
+## 2.0
+
+**The package moves under the `SharpAstro.` prefix** (SharpAstro/.github#20), on DIR.Lib's own move: `WebGl.Renderer`
+is now `SharpAstro.WebGl`, and the dependency `DIR.Lib` 11.81 is now `SharpAstro.DIR` 12.0 (DIR.Lib 11.140 under its
+new id). Only the package ids change: the assembly, the csproj, the namespace and the renderer code are 1.41's,
+and the static web assets stay at `_content/WebGl.Renderer/` (`StaticWebAssetBasePath` is now stated, since the SDK
+derives it from the package id). A consumer moves its `WebGl.Renderer` and `DIR.Lib` references in one commit; a
+graph holding an old id beside a package that depends on the new one restores the same assembly twice (CS0433),
+which is why this is a major release. `WebGl.Renderer` is deprecated on nuget.org.
+
 ## 1.41
 
 **Built against DIR.Lib 11.81 (was 11.79).** No renderer code change; a lockstep release with Console.Lib and
