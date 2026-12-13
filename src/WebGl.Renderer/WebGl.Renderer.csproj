@@ -5,6 +5,15 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <PropertyGroup>
+    <!-- The package id carries the org prefix (SharpAstro/.github#20). Up to 1.41 it was published as
+         WebGl.Renderer (the project name, which was also the default id), deprecated on nuget.org in favour
+         of this id; the move (and SharpAstro.DIR 12.0 under it) is why 2.0 is a major release. The assembly,
+         the csproj and the namespace keep their names. -->
+    <PackageId>SharpAstro.WebGl</PackageId>
+    <!-- The static web assets stay at _content/WebGl.Renderer/: the SDK defaults this to _content/$(PackageId),
+         which the new id would have moved, and this library imports its own modules by that path
+         (WebGlRenderer, WebGlCanvas, CanvasTextOverlay) as consumers' pages do. -->
+    <StaticWebAssetBasePath>_content/WebGl.Renderer</StaticWebAssetBasePath>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -41,7 +50,7 @@
     <ProjectReference Include="..\..\..\DIR.Lib\src\DIR.Lib\DIR.Lib.csproj" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseLocalDirLib)' != 'true'">
-    <PackageReference Include="DIR.Lib" />
+    <PackageReference Include="SharpAstro.DIR" />
   </ItemGroup>
 
   <ItemGroup>
