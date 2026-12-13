@@ -34,7 +34,7 @@ renderer.Clear(background);
 renderer.Present();
 ```
 
-The JS shim ships as a static web asset (`_content/WebGl.Renderer/webgl-renderer.js`) — no
+The JS shim ships as a static web asset (`_content/SharpAstro.WebGl/webgl-renderer.js`, `_content/WebGl.Renderer/` before 2.1) — no
 consumer wiring beyond the NuGet reference.
 
 The browser `KeyboardEvent.Key` to `InputKey` map ships with the package as `WebInputMapping`, the

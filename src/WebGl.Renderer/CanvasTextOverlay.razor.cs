@@ -76,11 +76,8 @@ public sealed partial class CanvasTextOverlay : ComponentBase, IAsyncDisposable
         }
         // Version-stamped for the same cache-busting reason as WebGlRenderer.CreateAsync's
         // webgl-renderer.js import (the path is not fingerprinted; see the comment there).
-        var v = Uri.EscapeDataString(typeof(CanvasTextOverlay).Assembly
-            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
-            is [System.Reflection.AssemblyInformationalVersionAttribute a, ..] ? a.InformationalVersion : "0");
         _module = await JS.InvokeAsync<IJSObjectReference>(
-            "import", $"./_content/WebGl.Renderer/webgl-text-overlay.js?v={v}");
+            "import", "./" + StaticAssets.Versioned("webgl-text-overlay.js"));
         _selfRef = DotNetObjectReference.Create(this);
         await _module.InvokeVoidAsync("attach", _inputRef, _selfRef);
     }

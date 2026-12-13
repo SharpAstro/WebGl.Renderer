@@ -5,7 +5,7 @@ namespace WebGl.Renderer.Interop;
 
 /// <summary>
 /// The real JS boundary: thin wrappers over <c>[JSImport]</c>-generated shims into
-/// <c>_content/WebGl.Renderer/webgl-renderer.js</c> (module name "webgl-renderer", imported by
+/// <c>_content/SharpAstro.WebGl/webgl-renderer.js</c> (<see cref="StaticAssets"/>; module name "webgl-renderer", imported by
 /// <see cref="WebGlRenderer.CreateAsync"/> via <c>JSHost.ImportAsync</c> before any call here).
 /// Spans marshal as MemoryViews — zero-copy views over WASM memory that the JS side fully
 /// consumes before returning (never retained across calls; the GC may move the buffers after).
