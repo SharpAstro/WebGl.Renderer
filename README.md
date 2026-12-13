@@ -27,6 +27,13 @@ contract, same MTSDF text pipeline, same shared `SdfFontAtlas` core.
 
 ## Usage (Blazor WASM)
 
+```
+dotnet add package SharpAstro.WebGl
+```
+
+Up to 1.41 the package was published as `WebGl.Renderer`, now deprecated in favour of this id
+(SharpAstro/.github#20). The assembly and the `WebGl.Renderer` namespace keep their names.
+
 ```csharp
 var renderer = await WebGlRenderer.CreateAsync("my-canvas", 760, 840);
 renderer.Clear(background);
