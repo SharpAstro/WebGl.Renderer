@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using DIR.Lib;
+using SharpAstro.Raster;
 using Microsoft.AspNetCore.Components;
 
 namespace WebGl.Renderer;

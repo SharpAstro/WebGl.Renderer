@@ -1,4 +1,5 @@
 using DIR.Lib;
+using SharpAstro.Fonts.Rendering;
 
 namespace WebGl.Renderer;
 
@@ -14,7 +15,7 @@ namespace WebGl.Renderer;
 /// once per (font, glyph identity) the first time this glyph is seen at ANY size
 /// (<c>_isColored</c>): a plain outline glyph pays exactly one wasted RGBA rasterization (thrown
 /// away in favour of the MTSDF atlas) the first time it is drawn, never again and never at a second
-/// size — the routing rule this class exists for is "ask the rasterizer's <see cref="GlyphBitmap.IsColored"/>",
+/// size — the routing rule this class exists for is "ask the rasterizer's <see cref="RgbaGlyphBitmap.IsColored"/>",
 /// never a Unicode-range heuristic (chess piece codepoints U+2654-265F sit inside the "emoji" ranges
 /// but are plain outlines). A colour glyph's PIXELS are cached per (font, glyph identity, rounded
 /// pixel size) (<c>_glyphs</c>), because a bitmap is not resolution-independent — unlike the SDF
@@ -115,12 +116,12 @@ internal sealed class WebGlColorGlyphAtlas
         return true;
     }
 
-    private GlyphBitmap Rasterize(string fontFamily, uint gid, string? type1Name, int sizePx)
+    private RgbaGlyphBitmap Rasterize(string fontFamily, uint gid, string? type1Name, int sizePx)
         => type1Name is not null
             ? _rasterizer.RasterizeGlyphByType1Name(fontFamily, sizePx, type1Name)
             : _rasterizer.RasterizeGlyphByGid(fontFamily, sizePx, gid);
 
-    private GlyphInfo Pack(SizedKey key, in GlyphBitmap bitmap)
+    private GlyphInfo Pack(SizedKey key, in RgbaGlyphBitmap bitmap)
     {
         if (bitmap.Width == 0 || bitmap.Height == 0)
         {

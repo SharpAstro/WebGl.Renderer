@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using DIR.Lib;
+using SharpAstro.Raster;
 
 namespace WebGl.Renderer;
 

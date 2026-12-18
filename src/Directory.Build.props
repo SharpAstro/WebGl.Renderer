@@ -8,11 +8,8 @@
          read by both, is what stops that.
          The workflow READS this back (dotnet msbuild -getProperty:VersionMajorMinor) rather than
          restating it, so a release bump is this one line and CI cannot disagree with the package it
-         builds. Add the matching changelog entry above the version's resolve step in
-         .github/workflows/dotnet.yml — that comment block is the de-facto release notes, and it stays
-         in the yml because several entries contain a double hyphen, which XML forbids inside a
-         comment. -->
-    <VersionMajorMinor>2.1</VersionMajorMinor>
+         builds. Add the matching `## Major.Minor` entry to CHANGELOG.md at the repo root, newest first. -->
+    <VersionMajorMinor>3.0</VersionMajorMinor>
     <!-- Local builds get Major.Minor.0; CI passes -p:Version=Major.Minor.<run><attempt>+<sha>, and the
          condition lets it win. -->
     <VersionPrefix Condition="'$(VersionPrefix)' == ''">$(VersionMajorMinor).0</VersionPrefix>
