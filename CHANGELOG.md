@@ -10,7 +10,7 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 
 **Built on SharpAstro.DIR 14.0 (Codecs 4.x, Fonts.Lib 3.0; 13.0 moved its raster types and the glyph rasterizer
 out).** `RGBAColor32`, `ContentTransform`, `Rotation90` and `RgbaImage` are now in namespace `SharpAstro.Raster`
-(package SharpAstro.Raster 4.0); `ManagedFontRasterizer` is in `SharpAstro.Fonts.Rendering`, `DIR.Lib.GlyphBitmap`
+(package SharpAstro.Raster 4.1); `ManagedFontRasterizer` is in `SharpAstro.Fonts.Rendering`, `DIR.Lib.GlyphBitmap`
 became `SharpAstro.Fonts.Rendering.RgbaGlyphBitmap`, and `GlyphMapHint` is in `SharpAstro.Fonts.Tables.Cmap`
 (package SharpAstro.Fonts 3.0). Nothing forwards. `Renderer<T>`, `RectInt`, `InputKey` and the `SdfFontAtlas` core
 stay in DIR.Lib. Both packages arrive transitively through SharpAstro.DIR.

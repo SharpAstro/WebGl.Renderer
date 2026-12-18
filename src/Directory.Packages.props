@@ -3,9 +3,17 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
 
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="SharpAstro.DIR" Version="14.0.*" />
+    <!-- SharpAstro.DIR 14.0 depends on the 4.0 codec packages; take 4.1 together so every one is on the same release. -->
+    <PackageVersion Include="SharpAstro.Raster" Version="4.1.*" />
+    <PackageVersion Include="SharpAstro.Codecs.Abstractions" Version="4.1.*" />
+    <PackageVersion Include="SharpAstro.Color.Icc" Version="4.1.*" />
+    <PackageVersion Include="SharpAstro.Png" Version="4.1.*" />
+    <PackageVersion Include="SharpAstro.Svg" Version="4.1.*" />
+    <PackageVersion Include="SharpAstro.Vector" Version="4.1.*" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.9" />
   </ItemGroup>
 </Project>
