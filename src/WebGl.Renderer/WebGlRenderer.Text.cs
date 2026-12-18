@@ -16,7 +16,7 @@ namespace WebGl.Renderer;
 ///
 /// <para><b>Routing is decided by the rasterizer, never by codepoint range.</b> Each shaped glyph's
 /// identity is resolved once and offered to <see cref="WebGlColorGlyphAtlas.TryGetGlyph"/>, which
-/// answers from <see cref="SharpAstro.Fonts.Rendering.RgbaGlyphBitmap.IsColored"/> — the actual COLR/CBDT presence in the
+/// answers from <see cref="RgbaGlyphBitmap.IsColored"/> — the actual COLR/CBDT presence in the
 /// font — and caches the decision per (font, glyph). A Unicode-range heuristic would be wrong here:
 /// chess's piece codepoints U+2654–265F sit inside the "emoji" ranges but are plain MTSDF outlines
 /// in Merida.ttf, and must stay on the Sdf pipeline.</para>
