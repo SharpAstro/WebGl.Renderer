@@ -8,11 +8,11 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 
 ## 3.0
 
-**Built on SharpAstro.DIR 13.0, which moved its raster types and the glyph rasterizer out.** `RGBAColor32`,
+**Built on SharpAstro.DIR 14.0 (Codecs 4.x, Fonts.Lib 3.0; 13.0 moved its raster types and the glyph rasterizer out).** `RGBAColor32`,
 `ContentTransform`, `Rotation90` and `RgbaImage` are now in namespace `SharpAstro.Raster` (package SharpAstro.Raster);
 `ManagedFontRasterizer` is in `SharpAstro.Fonts.Rendering`, `DIR.Lib.GlyphBitmap` became
 `SharpAstro.Fonts.Rendering.RgbaGlyphBitmap`, and `GlyphMapHint` is in `SharpAstro.Fonts.Tables.Cmap` (package
-SharpAstro.Fonts 2.1). Nothing forwards. `Renderer<T>`, `RectInt`, `InputKey` and the `SdfFontAtlas` core stay in DIR.Lib.
+SharpAstro.Fonts 3.0). Nothing forwards. `Renderer<T>`, `RectInt`, `InputKey` and the `SdfFontAtlas` core stay in DIR.Lib.
 Both packages arrive transitively through SharpAstro.DIR.
 
 This is a major release because the public signatures name the moved types (`WebGlRenderer.Create`'s
