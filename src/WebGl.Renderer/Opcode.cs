@@ -1,7 +1,7 @@
 ﻿namespace WebGl.Renderer;
 
 /// <summary>
-/// Command-stream opcodes. Every record is a fixed <see cref="CommandBuffer.SlotsPerRecord"/>
+/// Command-stream opcodes. Every record is a fixed <see cref="WebGlContext.SlotsPerRecord"/>
 /// int32 slots: slot 0 = the opcode, slots 1..7 = payload (int32 or float32 bits, reinterpreted
 /// per opcode). Fixed stride keeps the JS interpreter a flat indexed loop — no length-prefix
 /// parsing, no per-record branching on size. Float payloads are stored via BitConverter

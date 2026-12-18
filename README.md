@@ -14,7 +14,7 @@ contract, same MTSDF text pipeline, same shared `SdfFontAtlas` core.
   `Present()` hands both to the JS shim (`wwwroot/webgl-renderer.js`) in a single `[JSImport]`
   call, and the shim replays them as `gl.*` calls. Atlas texture traffic rides a separate
   `SyncAtlas` call that fires only when glyph pages actually changed.
-- **Text is our own rasterizer, end to end.** Glyphs come from DIR.Lib's managed
+- **Text is our own rasterizer, end to end.** Glyphs come from SharpAstro.Fonts's managed
   `ManagedFontRasterizer` as MTSDF bitmaps, packed by the shared `SdfFontAtlas` core
   (`framesInFlight: 1`, `synchronousRasterize: true` for single-threaded WASM), uploaded via
   `texSubImage2D`, and drawn with the same `median()` + analytic-`sdfEdge` fragment shader as

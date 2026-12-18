@@ -1,4 +1,5 @@
 using DIR.Lib;
+using SharpAstro.Raster;
 using Shouldly;
 using WebGl.Renderer.Tests.Fakes;
 using static WebGl.Renderer.Tests.Fakes.TestGeometry;
@@ -12,7 +13,7 @@ namespace WebGl.Renderer.Tests;
 /// <see cref="WebGlColorGlyphAtlas"/> + the <see cref="PipelineId.ColorGlyph"/> pipeline, while a
 /// monochrome outline glyph that happens to sit inside a Unicode "emoji" range (a Merida.ttf chess
 /// piece, U+2654-265F) must stay on the MTSDF <see cref="PipelineId.Sdf"/> pipeline. Routing is
-/// decided from <see cref="GlyphBitmap.IsColored"/> alone -- never a codepoint-range heuristic.
+/// decided from <see cref="RgbaGlyphBitmap.IsColored"/> alone -- never a codepoint-range heuristic.
 /// </summary>
 public sealed class ColorGlyphTests : IDisposable
 {

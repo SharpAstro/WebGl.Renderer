@@ -6,6 +6,22 @@ The version NUMBER is not here: it lives in `src/Directory.Build.props` (`Versio
 build job reads that property back rather than restating it, so a package can never declare a version
 this file disagrees with. Bump it there and add the entry here, in the same commit.
 
+## 3.0
+
+**Built on SharpAstro.DIR 13.0, which moved its raster types and the glyph rasterizer out.** `RGBAColor32`,
+`ContentTransform`, `Rotation90` and `RgbaImage` are now in namespace `SharpAstro.Raster` (package SharpAstro.Raster);
+`ManagedFontRasterizer` is in `SharpAstro.Fonts.Rendering`, `DIR.Lib.GlyphBitmap` became
+`SharpAstro.Fonts.Rendering.RgbaGlyphBitmap`, and `GlyphMapHint` is in `SharpAstro.Fonts.Tables.Cmap` (package
+SharpAstro.Fonts 2.1). Nothing forwards. `Renderer<T>`, `RectInt`, `InputKey` and the `SdfFontAtlas` core stay in DIR.Lib.
+Both packages arrive transitively through SharpAstro.DIR.
+
+This is a major release because the public signatures name the moved types (`WebGlRenderer.Create`'s
+`ManagedFontRasterizer` parameter, the `ContentTransform` override, every `RGBAColor32` parameter), and a 2.x WebGl
+fails to load beside DIR.Lib 13.0. A consumer adds `using SharpAstro.Raster;` / `using SharpAstro.Fonts.Rendering;`
+where it names those types and renames `GlyphBitmap` to `RgbaGlyphBitmap`. It takes this together with DIR.Lib 13.0 and
+the SharpAstro.Console and SharpAstro.SdlVulkan releases built on it. No renderer behaviour change: the encoded
+commands and pixels are the same as on DIR.Lib 12.
+
 ## 2.1
 
 **The JS modules are served at `_content/SharpAstro.WebGl/`**, following the package id, instead of

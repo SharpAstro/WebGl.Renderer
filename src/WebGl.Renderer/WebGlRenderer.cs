@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using DIR.Lib;
+using SharpAstro.Raster;
+using SharpAstro.Fonts.Rendering;
 using WebGl.Renderer.Interop;
 
 namespace WebGl.Renderer;

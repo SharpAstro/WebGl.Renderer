@@ -43,7 +43,7 @@
   </ItemGroup>
 
   <!--
-    DIR.Lib (rendering primitives + font rasterization + the SdfFontAtlas core) is referenced via
+    DIR.Lib (the Renderer<T> contract + the SdfFontAtlas core; raster types come from SharpAstro.Raster and the glyph rasterizer from SharpAstro.Fonts, transitively) is referenced via
     ProjectReference when a sibling working copy exists, so iteration can happen in-tree.
     CI / package builds without the sibling fall through to PackageReference automatically.
   -->

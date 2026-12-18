@@ -14,7 +14,8 @@ CI restores DIR.Lib from NuGet. Verify pin changes with `-p:UseLocalDirLib=false
 
 ## Architecture (one screen)
 
-- `WebGlRenderer : Renderer<WebGlContext>` (DIR.Lib contract). Draw methods append to
+- `WebGlRenderer : Renderer<WebGlContext>` (DIR.Lib contract; the raster types `RGBAColor32`, `ContentTransform`,
+  `Rotation90`, `RgbaImage` come from SharpAstro.Raster and the glyph rasterizer / `RgbaGlyphBitmap` from SharpAstro.Fonts). Draw methods append to
   `WebGlContext`'s command/vertex streams; `Present()` flushes via ONE `[JSImport]` call.
   `WebGlRenderer.Text.cs` ports VkRenderer's DrawText layout loop over TWO atlases: MTSDF for
   every outline glyph, plus an RGBA bitmap atlas (`WebGlColorGlyphAtlas`) for a COLOUR glyph
