@@ -8,19 +8,21 @@ this file disagrees with. Bump it there and add the entry here, in the same comm
 
 ## 3.0
 
-**Built on SharpAstro.DIR 14.0 (Codecs 4.x, Fonts.Lib 3.0; 13.0 moved its raster types and the glyph rasterizer out).** `RGBAColor32`,
-`ContentTransform`, `Rotation90` and `RgbaImage` are now in namespace `SharpAstro.Raster` (package SharpAstro.Raster);
-`ManagedFontRasterizer` is in `SharpAstro.Fonts.Rendering`, `DIR.Lib.GlyphBitmap` became
-`SharpAstro.Fonts.Rendering.RgbaGlyphBitmap`, and `GlyphMapHint` is in `SharpAstro.Fonts.Tables.Cmap` (package
-SharpAstro.Fonts 3.0). Nothing forwards. `Renderer<T>`, `RectInt`, `InputKey` and the `SdfFontAtlas` core stay in DIR.Lib.
-Both packages arrive transitively through SharpAstro.DIR.
+**Built on SharpAstro.DIR 14.0 (Codecs 4.x, Fonts.Lib 3.0; 13.0 moved its raster types and the glyph rasterizer
+out).** `RGBAColor32`, `ContentTransform`, `Rotation90` and `RgbaImage` are now in namespace `SharpAstro.Raster`
+(package SharpAstro.Raster 4.0); `ManagedFontRasterizer` is in `SharpAstro.Fonts.Rendering`, `DIR.Lib.GlyphBitmap`
+became `SharpAstro.Fonts.Rendering.RgbaGlyphBitmap`, and `GlyphMapHint` is in `SharpAstro.Fonts.Tables.Cmap`
+(package SharpAstro.Fonts 3.0). Nothing forwards. `Renderer<T>`, `RectInt`, `InputKey` and the `SdfFontAtlas` core
+stay in DIR.Lib. Both packages arrive transitively through SharpAstro.DIR.
 
 This is a major release because the public signatures name the moved types (`WebGlRenderer.Create`'s
 `ManagedFontRasterizer` parameter, the `ContentTransform` override, every `RGBAColor32` parameter), and a 2.x WebGl
-fails to load beside DIR.Lib 13.0. A consumer adds `using SharpAstro.Raster;` / `using SharpAstro.Fonts.Rendering;`
-where it names those types and renames `GlyphBitmap` to `RgbaGlyphBitmap`. It takes this together with DIR.Lib 13.0 and
-the SharpAstro.Console and SharpAstro.SdlVulkan releases built on it. No renderer behaviour change: the encoded
-commands and pixels are the same as on DIR.Lib 12.
+does not load beside DIR.Lib 13 or 14. A consumer adds `using SharpAstro.Raster;` /
+`using SharpAstro.Fonts.Rendering;` where it names those types and renames `GlyphBitmap` to `RgbaGlyphBitmap`. It takes
+3.0 together with SharpAstro.DIR 14.0 and every SharpAstro codec package at 4.x (a 3.x SharpAstro.Raster beside
+SharpAstro.Codecs.Abstractions 4.x declares `RGBAColor32` twice, CS0433), and with the releases built on it,
+SharpAstro.Console 7.0 and SharpAstro.SdlVulkan 9.0. No renderer behaviour change: the encoded commands and pixels
+are the same as on DIR.Lib 12.
 
 ## 2.1
 
