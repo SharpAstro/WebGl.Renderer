@@ -5,7 +5,7 @@
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="SharpAstro.DIR" Version="13.0.*" />
+    <PackageVersion Include="SharpAstro.DIR" Version="14.0.*" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.9" />
   </ItemGroup>
 </Project>
