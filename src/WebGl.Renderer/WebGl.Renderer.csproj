@@ -56,7 +56,7 @@
   </ItemGroup>
   <ItemGroup Condition="'$(UseLocalDirLib)' != 'true'">
     <PackageReference Include="SharpAstro.DIR" />
-    <!-- Direct references so the 4.1 pins in Directory.Packages.props reach the nupkg and any project referencing this one. -->
+    <!-- Direct references so the 4.7 pins in Directory.Packages.props reach the nupkg and any project referencing this one. -->
     <PackageReference Include="SharpAstro.Raster" />
     <PackageReference Include="SharpAstro.Codecs.Abstractions" />
     <PackageReference Include="SharpAstro.Color.Icc" />

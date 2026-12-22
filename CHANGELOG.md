@@ -6,6 +6,18 @@ The version NUMBER is not here: it lives in `src/Directory.Build.props` (`Versio
 build job reads that property back rather than restating it, so a package can never declare a version
 this file disagrees with. Bump it there and add the entry here, in the same commit.
 
+## 3.1
+
+**Dependencies only: SharpAstro.DIR 14.6 and the SharpAstro codec packages at 4.7** (were 14.0 and 4.1). This repo pins
+the codec packages transitively, so building it against a DIR.Lib checkout at 14.5 or later, which needs 4.7, failed to
+restore with NU1109 (package downgrade), and so did a consumer that builds both from source, as chess does.
+
+What the crossed DIR.Lib releases bring here: SharpAstro.Fonts 3.2, whose glyph bitmaps are drawn by SharpAstro.Raster's
+`PolygonRasterizer` (14.5), and a bold or mono run that finds a symbol its own face lacks in another face (14.4). DIR.Lib
+14.2's line and ellipse change does not reach this renderer, which overrides `DrawLine`, `DrawEllipse` and `FillEllipse`.
+
+Not included: `Renderer.ColorGlyphTint` (DIR.Lib 14.1). Setting it has no effect here; colour glyphs keep their own colours.
+
 ## 3.0
 
 **Built on SharpAstro.DIR 14.0 (Codecs 4.x, Fonts.Lib 3.0; 13.0 moved its raster types and the glyph rasterizer
