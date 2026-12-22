@@ -6,6 +6,26 @@ The version NUMBER is not here: it lives in `src/Directory.Build.props` (`Versio
 build job reads that property back rather than restating it, so a package can never declare a version
 this file disagrees with. Bump it there and add the entry here, in the same commit.
 
+## 3.2
+
+**A notice for a browser that runs WebAssembly slowly, or not at all.** Additive. Edge switches its WebAssembly compiler
+off while "Enhance your security on the web" applies to a site, .NET then runs ten to thirty times slower, and no page can
+switch it back on. tianwen's site has told its visitors so since 2026-12-01 (tianwen #2607); this is that notice, for any
+consumer.
+
+- `BrowserSpeedCheck.JudgeAsync(work, expectedReferenceSorts)` sets work the host did anyway against this computer's own
+  speed, which is one sort of 4096 numbers, under a millisecond on a desktop and as fast with the compiler off as on. It
+  returns a `BrowserSpeedReading`, whose `IsSlow` starts at three times the expected duration. The host measures
+  `expectedReferenceSorts` once on its published build. Judge only a build compiled ahead of time: an interpreted one is
+  slow in every browser.
+- `BrowserSpeedCheck.ShowNoticeAsync(what, reading)` shows a slow reading, in Edge only, with the setting to change. A
+  dismissal is remembered under the host's own localStorage key.
+- `_content/SharpAstro.WebGl/slow-browser-notice.js`, loaded from index.html with `<script type="module">`, says that the
+  site cannot run where there is no WebAssembly, which .NET cannot do. It also sets `data-no-webassembly` on the root
+  element, for the host to hide its loading text.
+- The notice brings its own style at zero specificity, so any rule of the host's wins. The variables
+  `--slow-browser-notice-background`, `-text`, `-border` and `-dim` recolour it.
+
 ## 3.1
 
 **Dependencies only: SharpAstro.DIR 14.6 and the SharpAstro codec packages at 4.7** (were 14.0 and 4.1). This repo pins

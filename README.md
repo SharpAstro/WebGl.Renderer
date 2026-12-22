@@ -52,6 +52,24 @@ analogue of SdlVulkan.Renderer's `SdlInputMapping` (it also maps the modifiers t
 `InputModifier` and the raw event) for every keydown that maps to something, beside the raw
 `OnKeyDown`.
 
+## A browser that runs WebAssembly slowly
+
+Edge switches its WebAssembly compiler off while "Enhance your security on the web" applies to a site, and .NET then runs
+ten to thirty times slower. `BrowserSpeedCheck` tells the visitor, judging by work the app does anyway:
+
+```csharp
+await using var check = new BrowserSpeedCheck(js, "my-app.slowBrowserNotice");
+var reading = await check.JudgeAsync(elapsed, expectedReferenceSorts: 3000); // measured once on the published build
+await check.ShowNoticeAsync("The catalog took 20 s to load", reading);       // nothing unless slow, and in Edge
+```
+
+Only judge a build published with `RunAOTCompilation`. For a browser with no WebAssembly at all, where .NET cannot start,
+load the module from index.html:
+
+```html
+<script type="module" src="_content/SharpAstro.WebGl/slow-browser-notice.js"></script>
+```
+
 ## Tests
 
 `src/WebGl.Renderer.Tests` runs headless on desktop .NET: command-stream encoding goldens,

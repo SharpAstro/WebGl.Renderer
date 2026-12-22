@@ -9,7 +9,7 @@
          The workflow READS this back (dotnet msbuild -getProperty:VersionMajorMinor) rather than
          restating it, so a release bump is this one line and CI cannot disagree with the package it
          builds. Add the matching `## Major.Minor` entry to CHANGELOG.md at the repo root, newest first. -->
-    <VersionMajorMinor>3.1</VersionMajorMinor>
+    <VersionMajorMinor>3.2</VersionMajorMinor>
     <!-- Local builds get Major.Minor.0; CI passes -p:Version=Major.Minor.<run><attempt>+<sha>, and the
          condition lets it win. -->
     <VersionPrefix Condition="'$(VersionPrefix)' == ''">$(VersionMajorMinor).0</VersionPrefix>
