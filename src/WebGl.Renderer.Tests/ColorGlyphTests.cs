@@ -104,6 +104,37 @@ public sealed class ColorGlyphTests : IDisposable
         setColor.SlotF(3).ShouldBe(128f / 255f, 1e-6);
     }
 
+    /// <summary>The kind is told to the shader, which guessed it from each texel: what is white in the glyph took the text's ink.</summary>
+    [Fact]
+    public void DrawText_ColorGlyph_TheDrawSaysThatItIsOne()
+    {
+        _renderer.Clear(new RGBAColor32(0, 0, 0, 255));
+        _renderer.DrawText("A" + Picture, EmojiFontPath, 32f, new RGBAColor32(10, 20, 30, 255), Rect(0, 0, 400, 300));
+        _renderer.Present();
+
+        var cmds = Cmd.Decode(_bridge.Flushes[^1].Commands);
+        var bind = cmds.FindIndex(c => c.Op == Opcode.BindColorTexture);
+        var use = cmds.FindLastIndex(bind, c => c.Op == Opcode.UseProgram);
+        cmds[use].Slots[0].ShouldBe((int)PipelineId.ColorGlyph);
+        cmds[use..bind].Single(c => c.Op == Opcode.SetExtra).SlotF(0).ShouldBe(1f);
+        WebGlPipelines.ColorGlyphFragmentSource.ShouldContain("uExtra > 0.5 ? own : uColor.rgb");
+    }
+
+    /// <summary>Premultiplied, no channel is above the alpha: the empty texels beside a glyph then take nothing from its edge.</summary>
+    [Fact]
+    public void DrawText_ColorGlyph_IsUploadedPremultiplied()
+    {
+        _renderer.Clear(new RGBAColor32(0, 0, 0, 255));
+        _renderer.DrawText(Picture, EmojiFontPath, 32f, new RGBAColor32(255, 255, 255, 255), Rect(0, 0, 400, 300));
+        _renderer.Present();
+
+        var sync = _bridge.AtlasSyncs[^1];
+        var upload = Cmd.Decode(sync.Commands).Single(c => c.Op == Opcode.UploadColorTexSubImage);
+        var texels = sync.Transfer.AsSpan(upload.Slots[5], upload.Slots[6]).ToArray().Chunk(4).ToArray();
+        texels.Count(t => t[3] is > 0 and < 255).ShouldBeGreaterThan(10, "the glyph has an edge (else the test proves nothing)");
+        texels.ShouldAllBe(t => t[0] <= t[3] && t[1] <= t[3] && t[2] <= t[3]);
+    }
+
     [Fact]
     public void MeasureText_ColorGlyph_WidthMatchesTheAdvanceDrawTextActuallyUses()
     {

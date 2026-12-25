@@ -153,11 +153,12 @@ internal sealed class WebGlColorGlyphAtlas
             page = NewPage();
 
         var pageIndex = _pages.Count - 1;
+        // Premultiplied: a sample between two texels is their mean, and the empty ones beside a glyph are black (the shader divides again).
         for (var row = 0; row < bitmap.Height; row++)
         {
             var srcOffset = row * bitmap.Width * BytesPerTexel;
             var dstOffset = ((page.CursorY + row) * _pageDim + page.CursorX) * BytesPerTexel;
-            Buffer.BlockCopy(bitmap.Rgba, srcOffset, page.Staging, dstOffset, bitmap.Width * BytesPerTexel);
+            Premultiply(bitmap.Rgba.AsSpan(srcOffset, bitmap.Width * BytesPerTexel), page.Staging.AsSpan(dstOffset, bitmap.Width * BytesPerTexel));
         }
         page.DirtyY0 = Math.Min(page.DirtyY0, page.CursorY);
         page.DirtyY1 = Math.Max(page.DirtyY1, page.CursorY + bitmap.Height);
@@ -172,6 +173,20 @@ internal sealed class WebGlColorGlyphAtlas
 
         _glyphs[key] = info;
         return info;
+    }
+
+    private static void Premultiply(ReadOnlySpan<byte> straight, Span<byte> premultiplied)
+    {
+        for (var i = 0; i + 3 < straight.Length; i += BytesPerTexel)
+        {
+            var alpha = straight[i + 3];
+            for (var channel = 0; channel < 3; channel++)
+            {
+                premultiplied[i + channel] = (byte)(((straight[i + channel] * alpha) + 127) / 255);
+            }
+
+            premultiplied[i + 3] = alpha;
+        }
     }
 
     private Page NewPage()
