@@ -34,7 +34,8 @@ CI restores DIR.Lib from NuGet. Verify pin changes with `-p:UseLocalDirLib=false
 - `WebGlColorGlyphAtlas`: a second, independent RGBA page table for colour glyphs, WebGL-only (no
   Vulkan/DIR.Lib counterpart to share -- SdfFontAtlas's core is MTSDF-specific). Its own opcodes
   (`CreateColorPage`/`DestroyColorPage`/`UploadColorTexSubImage`/`BindColorTexture`) so its page ids
-  never contend with the SDF atlas's; same full-width-scanline v1 simplification.
+  never contend with the SDF atlas's; same full-width-scanline v1 simplification. Premultiplied, and its
+  shader is told the glyph's kind on `uExtra` (1 = its own colours): never guess it from a sampled texel.
 - `Interop/IWebGlBridge` is the testability seam: `JsWebGlBridge` = real `[JSImport]`
   (browser-only), tests inject `FakeWebGlBridge` via `WebGlRenderer.Create`.
 

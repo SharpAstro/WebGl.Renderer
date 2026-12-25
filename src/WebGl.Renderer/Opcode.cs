@@ -23,8 +23,8 @@ public enum Opcode
     /// <summary>r, g, b, a (f32, 0..1). uniform4f(uColor) — the push-constant color analog.</summary>
     SetColor = 4,
 
-    /// <summary>value (f32). uniform1f(uExtra) — ellipse strokeWidth (px) | halfWidth | sdfEdge,
-    /// depending on the active pipeline.</summary>
+    /// <summary>value (f32). uniform1f(uExtra) — ellipse strokeWidth (px) | halfWidth | sdfEdge |
+    /// isColored, depending on the active pipeline.</summary>
     SetExtra = 5,
 
     /// <summary>pageId (i32). Binds the atlas page texture to unit 0 for subsequent draws.</summary>
@@ -123,7 +123,7 @@ public enum PipelineId
     /// three parameters, so they ride on the vertex attributes instead.</summary>
     RoundRect = 4,
     /// <summary>Colour glyph (COLR/CBDT emoji), pos+uv(4f); samples the colour-glyph atlas page
-    /// bound via <see cref="Opcode.BindColorTexture"/>. Own RGB, alpha modulated by <c>uColor.a</c>
-    /// — the rule that lets a faded label fade its emoji too.</summary>
+    /// bound via <see cref="Opcode.BindColorTexture"/>; uExtra = isColored, always 1 here. Own RGB,
+    /// alpha modulated by <c>uColor.a</c> — the rule that lets a faded label fade its emoji too.</summary>
     ColorGlyph = 5,
 }

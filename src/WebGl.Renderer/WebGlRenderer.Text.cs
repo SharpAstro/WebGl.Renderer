@@ -246,6 +246,7 @@ public sealed partial class WebGlRenderer
         {
             EnsurePipeline(PipelineId.ColorGlyph);
             EnsureColor(fontColor);
+            Surface.Emit(Opcode.SetExtra, [WebGlContext.F(1f)]); // isColored: this atlas holds nothing else
             for (var page = 0; page < _colorPageVertices.Count; page++)
             {
                 var bucket = _colorPageVertices[page];

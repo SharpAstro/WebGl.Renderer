@@ -26,6 +26,12 @@ consumer.
 - The notice brings its own style at zero specificity, so any rule of the host's wins. The variables
   `--slow-browser-notice-background`, `-text`, `-border` and `-dim` recolour it.
 
+**What is white in a colour glyph stays white, and its edge has no dark rim.** (A fix, in the releases of 3.2 after 3.2.931, with
+SdlVulkan.Renderer's of 9.4, whose `tex.frag` this shader transcribes: SharpAstro/SdlVulkan.Renderer#251.) The shader guessed from each
+texel whether a glyph has colours of its own, white being an outline's, so the white in an emoji was drawn in the text's ink: dark on a
+light page. The kind is now told to it on `uExtra`, always 1 here, since the atlas holds colour glyphs alone. The atlas is premultiplied
+too: where an emoji lies between two pixels, its edge took black from the empty texels beside it.
+
 ## 3.1
 
 **Dependencies only: SharpAstro.DIR 14.6 and the SharpAstro codec packages at 4.7** (were 14.0 and 4.1). This repo pins
