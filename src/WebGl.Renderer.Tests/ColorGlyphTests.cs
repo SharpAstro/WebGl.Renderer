@@ -133,6 +133,8 @@ public sealed class ColorGlyphTests : IDisposable
         var texels = sync.Transfer.AsSpan(upload.Slots[5], upload.Slots[6]).ToArray().Chunk(4).ToArray();
         texels.Count(t => t[3] is > 0 and < 255).ShouldBeGreaterThan(10, "the glyph has an edge (else the test proves nothing)");
         texels.ShouldAllBe(t => t[0] <= t[3] && t[1] <= t[3] && t[2] <= t[3]);
+        // The shader's half: it divides the alpha back out, else the soft edges are drawn dark again.
+        WebGlPipelines.ColorGlyphFragmentSource.ShouldContain("vec3 own = texel.rgb / max(texel.a, 1.0 / 255.0);");
     }
 
     [Fact]
