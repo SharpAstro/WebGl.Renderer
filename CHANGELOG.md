@@ -6,6 +6,18 @@ The version NUMBER is not here: it lives in `src/Directory.Build.props` (`Versio
 build job reads that property back rather than restating it, so a package can never declare a version
 this file disagrees with. Bump it there and add the entry here, in the same commit.
 
+## 3.4
+
+**A glyph that is already in the atlas is drawn at once while `RequestFrame` is set, however it got there**
+(WebGl.Renderer #35). No API added or removed. It takes SharpAstro.DIR 14.16, whose `HasGlyph` and `HasGlyphByGid` say
+whether a picture is there, so a consumer that pins SharpAstro.DIR lower moves its pin, as 3.1 was a minor for its
+dependencies.
+
+- A picture from a pre-baked `.sdfg`, `PrimeFonts` or a call on `Atlas` no longer waits for a later frame once new
+  characters have used up this one's time.
+- Those of a `.sdfg` count from the frame after its first use, or at once after `PrimeFonts` (up to 96 glyphs are
+  inserted per frame, and `PrimeFonts` runs at most 8 such rounds).
+
 ## 3.3
 
 **New characters can fill in over several frames, so text that was not drawn before no longer has to hold the page**
