@@ -148,6 +148,33 @@ public sealed class GlyphsOverFramesTests : IDisposable
     }
 
     [Fact]
+    public void WhatAFrameWithoutRequestFrameDrew_IsNotWaitedFor()
+    {
+        Frame(_renderer, Ten);
+        _renderer.RequestFrame = () => _requests++;
+        _renderer.GlyphTimePerFrame = TimeSpan.Zero;
+
+        // k is new and takes all the frame's time; the ten after it are in the atlas.
+        Frame(_renderer, "k" + Ten);
+
+        Quads(_bridge).Count.ShouldBe(11);
+        _renderer.GlyphsWaiting.ShouldBeFalse();
+        _requests.ShouldBe(0);
+    }
+
+    [Fact]
+    public void SettingRequestFrameToNull_LeavesNothingWaiting()
+    {
+        _renderer.RequestFrame = () => _requests++;
+        Frame(_renderer, Ten);
+        _renderer.GlyphsWaiting.ShouldBeTrue();
+
+        _renderer.RequestFrame = null;
+
+        _renderer.GlyphsWaiting.ShouldBeFalse();
+    }
+
+    [Fact]
     public void AGlyphLargerThanAPage_IsNotWaitedFor_AndTheOnesAfterItStillCome()
     {
         var bridge = new FakeWebGlBridge { MaxTextureSize = 64 };

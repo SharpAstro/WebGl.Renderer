@@ -20,7 +20,8 @@ namespace WebGl.Renderer;
 /// <see cref="RgbaGlyphBitmap.IsColored"/>, and caches the decision per (font, glyph). Layout takes an
 /// outline glyph's size and advance from its outline, so no picture is made to measure it; only the draw
 /// makes one (an emoji is the exception: its size is known only from its picture), and with
-/// <see cref="RequestFrame"/> set a frame draws only as many new pictures as fit in <see cref="GlyphTimePerFrame"/>. A Unicode-range heuristic would be wrong here:
+/// <see cref="RequestFrame"/> set a frame draws only as many new pictures as fit in <see cref="GlyphTimePerFrame"/>.
+/// A Unicode-range heuristic would be wrong here:
 /// chess's piece codepoints U+2654–265F sit inside the "emoji" ranges but are plain MTSDF outlines
 /// in Merida.ttf, and must stay on the Sdf pipeline.</para>
 ///
