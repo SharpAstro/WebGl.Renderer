@@ -39,10 +39,21 @@ public sealed partial class WebGlRenderer
     // BindTexture) and the ColorGlyph pipeline instead of Sdf.
     private readonly List<List<float>> _colorPageVertices = new();
 
+    // How far each glyph of _shapedLine moves the pen, scaled: DrawText measures the line, then draws it by the same
+    // numbers, so a glyph keeps its place whatever becomes of its picture. Reused like the line.
+    private readonly List<float> _lineAdvances = new(capacity: 64);
+
     private SdfFontAtlas.GlyphInfo ResolveSdfGlyph(in ShapedGlyph sg, string fontFamily, float fontSize)
         => sg.Glyph is { } id
             ? _atlas.GetGlyphByGid(fontFamily, id.Gid, id.Type1Name)
             : _atlas.GetGlyph(fontFamily, fontSize, sg.Source);
+
+    // The size and advance of the glyph ResolveSdfGlyph draws, for layout: the same numbers to the bit, read off the
+    // outline with no picture made. This atlas rasterizes synchronously, so nothing is queued and the draw makes it.
+    private MtsdfGlyphMetrics MeasureSdfGlyph(in ShapedGlyph sg, string fontFamily)
+        => sg.Glyph is { } id
+            ? _atlas.MeasureGlyphByGid(fontFamily, id.Gid, id.Type1Name)
+            : _atlas.MeasureGlyph(fontFamily, sg.Source);
 
     /// <summary>The one routing decision point (see the class doc): resolves <paramref name="sg"/>'s
     /// glyph identity and asks the colour-glyph atlas, returning false when it is not a colour
@@ -79,7 +90,7 @@ public sealed partial class WebGlRenderer
             }
             else
             {
-                var g = ResolveSdfGlyph(in sg, fontFamily, fontSize);
+                var g = MeasureSdfGlyph(in sg, fontFamily);
                 advanceX = g.AdvanceX * glyphScale;
                 bearingY = g.BearingY * glyphScale;
                 height = g.Height * glyphScale;
@@ -138,6 +149,7 @@ public sealed partial class WebGlRenderer
             var maxAscent = 0f;
             var maxDescent = 0f;
             var first = true;
+            _lineAdvances.Clear();
             foreach (ref readonly var sg in CollectionsMarshal.AsSpan(_shapedLine))
             {
                 float scaledBearingX, scaledBearingY, scaledWidth, scaledHeight, scaledAdvance;
@@ -152,7 +164,7 @@ public sealed partial class WebGlRenderer
                 }
                 else
                 {
-                    var g = ResolveSdfGlyph(in sg, fontFamily, fontSize);
+                    var g = MeasureSdfGlyph(in sg, fontFamily);
                     scaledBearingX = g.BearingX * glyphScale;
                     scaledBearingY = g.BearingY * glyphScale;
                     scaledWidth = g.Width * glyphScale;
@@ -164,6 +176,7 @@ public sealed partial class WebGlRenderer
                 if (scaledBearingY > maxAscent) maxAscent = scaledBearingY;
                 var descent = scaledHeight - scaledBearingY;
                 if (descent > maxDescent) maxDescent = descent;
+                _lineAdvances.Add(scaledAdvance);
                 advanceSum += scaledAdvance + sg.XAdvanceAdjust;
             }
             var visualWidth = first ? advanceSum : lastRightEdge - firstBearingX;
@@ -188,8 +201,10 @@ public sealed partial class WebGlRenderer
 
             // Pass 2: emit glyph quads into per-page buckets (one bucket list per atlas, routed by
             // the same TryResolveColorGlyph check pass 1 used).
+            var drawn = 0;
             foreach (ref readonly var sg in CollectionsMarshal.AsSpan(_shapedLine))
             {
+                var advance = _lineAdvances[drawn++];
                 if (TryResolveColorGlyph(in sg, fontFamily, fontSize, out var colorGlyph))
                 {
                     var cscale = WebGlColorGlyphAtlas.GetGlyphScale(fontSize);
@@ -203,7 +218,7 @@ public sealed partial class WebGlRenderer
                         anyGlyphs = true;
                         anyColorGlyphs = true;
                     }
-                    penX += colorGlyph.AdvanceX * cscale + sg.XAdvanceAdjust;
+                    penX += advance + sg.XAdvanceAdjust;
                     continue;
                 }
 
@@ -218,7 +233,7 @@ public sealed partial class WebGlRenderer
                         inkY: baseline - glyph.BearingY * glyphScale + glyph.Spread * glyphScale - sg.YOffset);
                     anyGlyphs = true;
                 }
-                penX += glyph.AdvanceX * glyphScale + sg.XAdvanceAdjust;
+                penX += advance + sg.XAdvanceAdjust;
             }
         }
 
