@@ -116,22 +116,6 @@ public sealed class MeasureWithoutPicturesTests : IDisposable
         return (width, maxAscent + maxDescent);
     }
 
-    // Names every glyph by its id, as a substituting shaper does, and moves one now and then.
-    private sealed class GlyphIdShaper : ITextShaper
-    {
-        public void Shape(ReadOnlySpan<char> text, string fontPath, float fontSize,
-            ManagedFontRasterizer rasterizer, List<ShapedGlyph> output)
-        {
-            output.Clear();
-            foreach (var rune in text.EnumerateRunes())
-            {
-                var id = rasterizer.ResolveGlyphIdentity(fontPath, rune, charCode: -1, GlyphMapHint.Auto);
-                output.Add(new ShapedGlyph(rune, id, output.Count, XAdvanceAdjust: output.Count % 3 == 0 ? -0.5f : 0f,
-                    XOffset: 0f, YOffset: 0f));
-            }
-        }
-    }
-
     // x0, y0, x1, y1 of each quad, as DrawText gave them on SharpAstro.DIR 14.6, when pass 1 made every picture.
     private static readonly float[] QuadsBefore =
     [
