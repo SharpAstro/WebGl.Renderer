@@ -52,6 +52,25 @@ analogue of SdlVulkan.Renderer's `SdlInputMapping` (it also maps the modifiers t
 `InputModifier` and the raw event) for every keydown that maps to something, beside the raw
 `OnKeyDown`.
 
+## Text that was not drawn before
+
+Making the picture of a new character takes a while in a browser, and a page of new Chinese text needs many. Set
+`RequestFrame` and a frame makes only those that fit in `GlyphTimePerFrame`, leaving the others' places empty; it calls
+`RequestFrame` at the end of `Present` until the text is complete. The host draws again at the next animation frame, not
+inside the call:
+
+```csharp
+renderer.RequestFrame = () => js.InvokeVoidAsync("requestDraw", self);
+```
+
+```js
+window.requestDraw = page => requestAnimationFrame(() => page.invokeMethodAsync("Draw"));
+```
+
+Here `self` is a `DotNetObjectReference` to the component whose `[JSInvokable] Draw` calls `Clear`, the draw calls and
+`Present`. Leave `RequestFrame` null (the default), or set it to null for one frame, to get every picture at once, as a
+capture of a single frame needs.
+
 ## A browser that runs WebAssembly slowly
 
 Edge switches its WebAssembly compiler off while "Enhance your security on the web" applies to a site, and .NET then runs

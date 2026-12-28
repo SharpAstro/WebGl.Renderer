@@ -25,3 +25,5 @@ one run with Ctrl+C before the other: both use that address.
   another font with Chinese characters with `-p:PageFont=<path>`.
 - .NET runs interpreted here (no AOT), so a site published with AOT is faster.
 - Compare the two SHA-256 lines only from the same browser on the same computer.
+- On this source the page sets `RequestFrame`, so a new text fills in over several frames: watch that the characters
+  appear in their places and nothing moves. "frames until complete" says how many it took.
