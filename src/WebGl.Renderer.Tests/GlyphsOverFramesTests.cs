@@ -27,6 +27,7 @@ public sealed class GlyphsOverFramesTests : IDisposable
     private readonly WebGlRenderer _renderer;
     private readonly StepClock _clock = new();
     private int _requests;
+    private DirectoryInfo? _cacheDirectory;
 
     public GlyphsOverFramesTests()
     {
@@ -34,7 +35,11 @@ public sealed class GlyphsOverFramesTests : IDisposable
         _renderer.Clock = _clock;
     }
 
-    public void Dispose() => _renderer.Dispose();
+    public void Dispose()
+    {
+        _renderer.Dispose();
+        _cacheDirectory?.Delete(recursive: true);
+    }
 
     [Fact]
     public void AFrame_StopsWhenItsTimeIsUsedUp_AndAsksForAnotherOnce()
@@ -160,6 +165,87 @@ public sealed class GlyphsOverFramesTests : IDisposable
         Quads(_bridge).Count.ShouldBe(11);
         _renderer.GlyphsWaiting.ShouldBeFalse();
         _requests.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhatADirectCallPutInTheAtlas_IsNotWaitedFor(bool byGlyphId)
+    {
+        if (byGlyphId) _renderer.TextShaper = new GlyphIdShaper();
+        foreach (var rune in Ten.EnumerateRunes())
+        {
+            if (!byGlyphId)
+            {
+                _renderer.Atlas.GetGlyph(FontPath, 16f, rune);
+                continue;
+            }
+            var id = _renderer.Atlas.Rasterizer.ResolveGlyphIdentity(FontPath, rune, charCode: -1, GlyphMapHint.Auto);
+            _renderer.Atlas.GetGlyphByGid(FontPath, id.Gid, id.Type1Name);
+        }
+        _renderer.RequestFrame = () => _requests++;
+        _renderer.GlyphTimePerFrame = TimeSpan.Zero;
+
+        Frame(_renderer, "k" + Ten);
+
+        Quads(_bridge).Count.ShouldBe(11);
+        _renderer.GlyphsWaiting.ShouldBeFalse();
+        _requests.ShouldBe(0);
+    }
+
+    [Fact]
+    public void WhatPrimeFontsReadFromAnSdfg_IsNotWaitedFor()
+    {
+        using var cache = BakedCacheOfTen();
+        var bridge = new FakeWebGlBridge();
+        using var baked = WebGlRenderer.Create(bridge, "baked-canvas", 400, 300, diskCache: cache);
+        baked.Clock = _clock;
+        baked.PrimeFonts(FontPath);
+        baked.RequestFrame = () => _requests++;
+        baked.GlyphTimePerFrame = TimeSpan.Zero;
+
+        Frame(baked, "k" + Ten);
+
+        Quads(bridge).Count.ShouldBe(11);
+        baked.GlyphsWaiting.ShouldBeFalse();
+        _requests.ShouldBe(0);
+    }
+
+    [Fact]
+    public void WhatAnSdfgHolds_IsDrawnFromTheFrameAfterItsFirstUse()
+    {
+        using var cache = BakedCacheOfTen();
+        var bridge = new FakeWebGlBridge();
+        using var baked = WebGlRenderer.Create(bridge, "baked-canvas", 400, 300, diskCache: cache);
+        baked.Clock = _clock;
+        baked.RequestFrame = () => _requests++;
+        baked.GlyphTimePerFrame = TimeSpan.Zero;
+
+        Frame(baked, Ten);
+        Quads(bridge).Count.ShouldBe(1);
+        _requests.ShouldBe(1);
+
+        // Its BeginFrame inserts what the first use read from the file.
+        Frame(baked, Ten);
+
+        Quads(bridge).Count.ShouldBe(10);
+        baked.GlyphsWaiting.ShouldBeFalse();
+        _requests.ShouldBe(1);
+    }
+
+    // A .sdfg that holds the pictures of Ten, opened as a pre-baked one is.
+    private SdfGlyphDiskCache BakedCacheOfTen()
+    {
+        _cacheDirectory = Directory.CreateTempSubdirectory("webgl-sdfg-");
+        using (var writer = Open(readOnly: false))
+        using (var first = WebGlRenderer.Create(new FakeWebGlBridge(), "baking-canvas", 400, 300, diskCache: writer))
+        {
+            Frame(first, Ten);
+        }
+        return Open(readOnly: true);
+
+        SdfGlyphDiskCache Open(bool readOnly) =>
+            new(_cacheDirectory.FullName, SdfFontAtlas.SdfRasterSize, SdfFontAtlas.SdfSpread, readOnly);
     }
 
     [Fact]
