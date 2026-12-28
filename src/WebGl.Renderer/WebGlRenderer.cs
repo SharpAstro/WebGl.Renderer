@@ -93,6 +93,9 @@ public sealed partial class WebGlRenderer : Renderer<WebGlContext>
     /// <summary>The shared atlas — exposed for prewarm/diagnostics (e.g. FrameStats).</summary>
     public SdfFontAtlas Atlas => _atlas;
 
+    /// <summary>The colour-glyph atlas, for the tests.</summary>
+    internal WebGlColorGlyphAtlas ColorGlyphAtlas => _colorGlyphAtlas;
+
     // ---- frame lifecycle -------------------------------------------------------------------------
 
     /// <summary>Start a frame: reset the draw streams, run the atlas's bounded drains, and record

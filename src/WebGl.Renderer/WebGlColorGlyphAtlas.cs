@@ -1,4 +1,5 @@
 using DIR.Lib;
+using SharpAstro.Fonts;
 using SharpAstro.Fonts.Rendering;
 
 namespace WebGl.Renderer;
@@ -13,13 +14,14 @@ namespace WebGl.Renderer;
 ///
 /// <para>A glyph's colouredness is a font-structural fact, independent of size, so it is decided
 /// once per (font, glyph identity) the first time this glyph is seen at ANY size
-/// (<c>_isColored</c>): a plain outline glyph pays exactly one wasted RGBA rasterization (thrown
-/// away in favour of the MTSDF atlas) the first time it is drawn, never again and never at a second
-/// size — the routing rule this class exists for is "ask the rasterizer's <see cref="RgbaGlyphBitmap.IsColored"/>",
-/// never a Unicode-range heuristic (chess piece codepoints U+2654-265F sit inside the "emoji" ranges
-/// but are plain outlines). A colour glyph's PIXELS are cached per (font, glyph identity, rounded
-/// pixel size) (<c>_glyphs</c>), because a bitmap is not resolution-independent — unlike the SDF
-/// atlas, there is no fixed raster size a quad scales from.</para>
+/// (<c>_isColored</c>). The face's COLR, SVG and CBDT tables are read first: a glyph none of them lists
+/// is not coloured, and no picture is made to learn it. One they list is rasterized, and the routing
+/// rule is the rasterizer's <see cref="RgbaGlyphBitmap.IsColored"/>, never a Unicode-range heuristic
+/// (chess piece codepoints U+2654-265F sit inside the "emoji" ranges but are plain outlines). A colour
+/// glyph's size is known only from its picture, so an emoji is drawn when it is first measured. A colour
+/// glyph's PIXELS are cached per (font, glyph identity, rounded pixel size) (<c>_glyphs</c>), because a
+/// bitmap is not resolution-independent — unlike the SDF atlas, there is no fixed raster size a quad
+/// scales from.</para>
 ///
 /// <para>Packing is a fixed-size shelf packer over one or more pages of <see cref="PageDimension"/>²
 /// texels: a glyph that does not fit the current shelf starts a new row, a row that does not fit the
@@ -71,6 +73,9 @@ internal sealed class WebGlColorGlyphAtlas
         _pageDim = Math.Clamp(DefaultPageDim, MinPageDim, Math.Max(MinPageDim, maxTextureDimension));
     }
 
+    /// <summary>How many RGBA pictures this atlas has had the rasterizer draw, for the tests.</summary>
+    public int PicturesMade { get; private set; }
+
     public int PageCount => _pages.Count;
     public int PageDimension => _pageDim;
 
@@ -105,9 +110,18 @@ internal sealed class WebGlColorGlyphAtlas
             return true;
         }
 
-        // First sight of this glyph identity, at any size: rasterize once to learn IsColored. A
-        // non-colour result is thrown away here (the MTSDF atlas rasterizes its own copy) -- the
-        // one-time cost the class doc above explains.
+        // First sight of this glyph identity, at any size: the face's tables say whether it can have colour at all.
+        // With no OpenType face there is no colour to draw, but a "mem:" font may only not be registered yet, so that
+        // answer is not remembered. Glyph 0 is never drawn in colour (the rasterizer returns nothing for it).
+        info = default;
+        if (gid == 0 || !_rasterizer.TryGetOpenTypeFont(fontFamily, out var face)) return false;
+        if (!CanHaveColor(face, gid))
+        {
+            _isColored[identity] = false;
+            return false;
+        }
+
+        // The tables name it, so the rasterizer decides, from the picture it makes.
         var first = Rasterize(fontFamily, gid, type1Name, sizePx);
         _isColored[identity] = first.IsColored;
         if (!first.IsColored) { info = default; return false; }
@@ -116,10 +130,32 @@ internal sealed class WebGlColorGlyphAtlas
         return true;
     }
 
+    // Whether any of the three tables OpenTypeFont.RenderColor draws from (COLR, SVG, CBDT) lists this glyph. A no
+    // from all of them is final: the glyph is an outline, and nothing needs to be drawn to know it.
+    private static bool CanHaveColor(OpenTypeFont face, uint gid)
+    {
+        if (face.HasColorGlyphs && face.Colr is { } colr
+            && (!colr.GetV0Layers(gid).IsEmpty || colr.TryGetV1RootPaint(gid, out _)))
+            return true;
+        if (face.HasSvgGlyphs && face.Svg is { } svg && svg.HasGlyph(gid))
+            return true;
+        if (face.HasColorBitmaps && face.Cblc is { } cblc)
+        {
+            foreach (var strike in cblc.Strikes)
+            {
+                if (strike.FindSubtable(gid) is not null) return true;
+            }
+        }
+        return false;
+    }
+
     private RgbaGlyphBitmap Rasterize(string fontFamily, uint gid, string? type1Name, int sizePx)
-        => type1Name is not null
+    {
+        PicturesMade++;
+        return type1Name is not null
             ? _rasterizer.RasterizeGlyphByType1Name(fontFamily, sizePx, type1Name)
             : _rasterizer.RasterizeGlyphByGid(fontFamily, sizePx, gid);
+    }
 
     private GlyphInfo Pack(SizedKey key, in RgbaGlyphBitmap bitmap)
     {

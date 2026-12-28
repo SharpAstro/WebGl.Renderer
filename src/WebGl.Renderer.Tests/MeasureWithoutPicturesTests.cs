@@ -1,4 +1,6 @@
 using DIR.Lib;
+using SharpAstro.Fonts.Rendering;
+using SharpAstro.Fonts.Tables.Cmap;
 using SharpAstro.Raster;
 using Shouldly;
 using WebGl.Renderer.Tests.Fakes;
@@ -18,6 +20,115 @@ public sealed class MeasureWithoutPicturesTests : IDisposable
     public MeasureWithoutPicturesTests() => _renderer = WebGlRenderer.Create(_bridge, "measure-canvas", 400, 300);
 
     public void Dispose() => _renderer.Dispose();
+
+    private static readonly string ChessFontPath = Path.Combine("Fonts", "Merida.ttf");
+    private static readonly string EmojiFontPath = Path.Combine("Fonts", "Noto-COLRv1-subset.ttf");
+
+    // No blank in either: the MTSDF atlas counts a blank as a glyph it holds, though it has no picture.
+    // U+4E2D is a character DejaVu lacks.
+    public static TheoryData<string, bool> InkOnly => new()
+    {
+        { "Ünïcödé\u4E2D", false },
+        { "Ünïcödé\u4E2D", true },
+        { "♔♞", false },
+        { "♔♞", true },
+    };
+
+    private static string FontOf(string text) => text[0] == '♔' ? ChessFontPath : FontPath;
+
+    [Theory]
+    [MemberData(nameof(InkOnly))]
+    public void MeasureText_MakesNoPicture(string text, bool shapedByGlyphId)
+    {
+        if (shapedByGlyphId) _renderer.TextShaper = new GlyphIdShaper();
+        var held = _renderer.Atlas.Footprint.Glyphs;
+
+        var (width, height) = _renderer.MeasureText(text, FontOf(text), 32f);
+
+        width.ShouldBeGreaterThan(0f);
+        height.ShouldBeGreaterThan(0f);
+        _renderer.Atlas.Footprint.Glyphs.ShouldBe(held, "MTSDF pictures");
+        _renderer.ColorGlyphAtlas.PicturesMade.ShouldBe(0, "RGBA pictures");
+    }
+
+    [Fact]
+    public void DrawText_AnOutlineGlyph_IsNotDrawnInColourToLearnThatItHasNone()
+    {
+        _renderer.DrawText("Ünïcödé\u4E2D", FontPath, 32f, new RGBAColor32(255, 255, 255, 255), Rect(0, 0, 400, 300));
+        _renderer.DrawText("♔", ChessFontPath, 32f, new RGBAColor32(255, 255, 255, 255), Rect(0, 0, 400, 300));
+
+        _renderer.ColorGlyphAtlas.PicturesMade.ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData("  Ünïcödé Ågé q\u4E2D  ", false)]
+    [InlineData("  Ünïcödé Ågé q\u4E2D  ", true)]
+    [InlineData("♔♞ ♜", false)]
+    [InlineData("♔♞ ♜", true)]
+    public void MeasureText_GivesWhatThePicturesGive_ToTheBit(string text, bool shapedByGlyphId)
+    {
+        if (shapedByGlyphId) _renderer.TextShaper = new GlyphIdShaper();
+        var font = FontOf(text.TrimStart());
+        using var drawing = WebGlRenderer.Create(new FakeWebGlBridge(), "pictures-canvas", 400, 300);
+
+        foreach (var fontSize in (float[])[11f, 32f, 57.5f])
+        {
+            var expected = FromThePictures(drawing, text, font, fontSize, _renderer.TextShaper);
+
+            var (width, height) = _renderer.MeasureText(text, font, fontSize);
+
+            BitConverter.SingleToInt32Bits(width).ShouldBe(BitConverter.SingleToInt32Bits(expected.Width), $"width at {fontSize}");
+            BitConverter.SingleToInt32Bits(height).ShouldBe(BitConverter.SingleToInt32Bits(expected.Height), $"height at {fontSize}");
+        }
+    }
+
+    /// <summary>The one exception: a colour glyph's size is known only from its picture.</summary>
+    [Fact]
+    public void MeasureText_AnEmoji_IsStillDrawnToBeMeasured()
+    {
+        var (width, _) = _renderer.MeasureText("\U0001F5BC", EmojiFontPath, 32f);
+
+        width.ShouldBeGreaterThan(0f);
+        _renderer.ColorGlyphAtlas.PicturesMade.ShouldBe(1);
+        _renderer.ColorGlyphAtlas.PageCount.ShouldBe(1);
+    }
+
+    // MeasureText's sum, over glyphs that are in the atlas with their pictures.
+    private static (float Width, float Height) FromThePictures(WebGlRenderer drawing, string text, string font,
+        float fontSize, ITextShaper shaper)
+    {
+        var shaped = new List<ShapedGlyph>();
+        shaper.Shape(text, font, fontSize, drawing.Atlas.Rasterizer, shaped);
+        var scale = drawing.Atlas.GetGlyphScale(fontSize);
+        float width = 0f, maxAscent = 0f, maxDescent = 0f;
+        foreach (var sg in shaped)
+        {
+            var glyph = sg.Glyph is { } id
+                ? drawing.Atlas.GetGlyphByGid(font, id.Gid, id.Type1Name)
+                : drawing.Atlas.GetGlyph(font, fontSize, sg.Source);
+            var bearingY = glyph.BearingY * scale;
+            width += glyph.AdvanceX * scale + sg.XAdvanceAdjust;
+            maxAscent = Math.Max(maxAscent, bearingY);
+            maxDescent = Math.Max(maxDescent, glyph.Height * scale - bearingY);
+        }
+        return (width, maxAscent + maxDescent);
+    }
+
+    // Names every glyph by its id, as a substituting shaper does, and moves one now and then.
+    private sealed class GlyphIdShaper : ITextShaper
+    {
+        public void Shape(ReadOnlySpan<char> text, string fontPath, float fontSize,
+            ManagedFontRasterizer rasterizer, List<ShapedGlyph> output)
+        {
+            output.Clear();
+            foreach (var rune in text.EnumerateRunes())
+            {
+                var id = rasterizer.ResolveGlyphIdentity(fontPath, rune, charCode: -1, GlyphMapHint.Auto);
+                output.Add(new ShapedGlyph(rune, id, output.Count, XAdvanceAdjust: output.Count % 3 == 0 ? -0.5f : 0f,
+                    XOffset: 0f, YOffset: 0f));
+            }
+        }
+    }
 
     // x0, y0, x1, y1 of each quad, as DrawText gave them on SharpAstro.DIR 14.6, when pass 1 made every picture.
     private static readonly float[] QuadsBefore =
