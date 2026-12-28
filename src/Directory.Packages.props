@@ -6,8 +6,8 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="SharpAstro.DIR" Version="14.6.*" />
-    <!-- SharpAstro.DIR 14.6 depends on the 4.7 codec packages; take 4.7 together so every one is on the same release. -->
+    <PackageVersion Include="SharpAstro.DIR" Version="14.15.*" />
+    <!-- SharpAstro.DIR 14.15 depends on the 4.7 codec packages; take 4.7 together so every one is on the same release. -->
     <PackageVersion Include="SharpAstro.Raster" Version="4.7.*" />
     <PackageVersion Include="SharpAstro.Codecs.Abstractions" Version="4.7.*" />
     <PackageVersion Include="SharpAstro.Color.Icc" Version="4.7.*" />
