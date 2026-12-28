@@ -71,9 +71,9 @@ Here `self` is a `DotNetObjectReference` to the component whose `[JSInvokable] D
 `Present`. Leave `RequestFrame` null (the default), or set it to null for one frame, to get every picture at once, as a
 capture of a single frame needs.
 
-The renderer knows only the characters it has drawn itself. A picture that reached the atlas another way (a pre-baked
-`.sdfg`, `PrimeFonts`, a call on `Atlas`) counts as new at its first draw, so that character can wait for a later frame
-though its picture is there. The text still completes.
+A picture already in the atlas, however it got there (a call on `Atlas`, a pre-baked `.sdfg`, `PrimeFonts`), is drawn
+at once. Those of a `.sdfg` count from the frame after its first use, or at once after `PrimeFonts` (up to 96 glyphs are
+inserted per frame, and `PrimeFonts` runs at most 8 such rounds).
 
 ## A browser that runs WebAssembly slowly
 
