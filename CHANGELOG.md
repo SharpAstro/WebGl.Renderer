@@ -6,6 +6,22 @@ The version NUMBER is not here: it lives in `src/Directory.Build.props` (`Versio
 build job reads that property back rather than restating it, so a package can never declare a version
 this file disagrees with. Bump it there and add the entry here, in the same commit.
 
+## 3.3
+
+**New characters can fill in over several frames, so text that was not drawn before no longer has to hold the page**
+(WebGl.Renderer #33). Additive. It takes SharpAstro.DIR 14.15, whose `MeasureGlyph` lays text out from the outlines
+without making a picture.
+
+- A host that wires nothing looks as before: one frame has every character, and holds the page as long as making their
+  pictures takes.
+- A host that wants short frames sets `RequestFrame`, which schedules a draw for the next animation frame. A frame then
+  makes pictures for `GlyphTimePerFrame` (at least one), leaves the other characters' places empty, and calls
+  `RequestFrame` at the end of `Present` until the text is complete. `GlyphsWaiting` says so to a host that draws until
+  all is there. Nothing moves as the characters arrive. tianwen needs to set it for tianwen #3018.
+- An emoji is still made at once, since its size is known only from its picture.
+- A character too large for a page of the atlas is never waited for, and a text that needs more pages than the atlas has
+  stops asking.
+
 ## 3.2
 
 **A notice for a browser that runs WebAssembly slowly, or not at all.** Additive. Edge switches its WebAssembly compiler

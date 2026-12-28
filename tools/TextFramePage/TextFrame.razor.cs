@@ -73,6 +73,11 @@ public sealed partial class TextFrame : ComponentBase, IDisposable
             rasterizer.RegisterFontFromMemory(FontId, _font!);
             _renderer = await WebGlRenderer.CreateAsync("text", metrics.BackingWidth, metrics.BackingHeight, rasterizer);
             await JS.InvokeVoidAsync("textFrame.watchVisibility");
+#if !RELEASED_PACKAGE
+            // Short frames: DrawUntilCompleteAsync draws at every animation frame until nothing waits, so the request
+            // itself has nothing to schedule.
+            _renderer.RequestFrame = static () => { };
+#endif
 
             // Not counted: loading the face, and the first run of the code that is measured.
             await ShowAsync("Warming up.");
@@ -93,6 +98,9 @@ public sealed partial class TextFrame : ComponentBase, IDisposable
             // The finished page, drawn once more so that reading it is in no measured frame. It is read in the same task
             // as that last Present: the context does not keep its drawing buffer for a later one.
             await NextFrameAsync();
+#if !RELEASED_PACKAGE
+            _renderer.RequestFrame = null; // a capture of a single frame has every picture
+#endif
             DrawFrame(last.Split('\n'));
             var picture = ((IJSInProcessRuntime)JS).Invoke<string>("textFrame.dataUrl", "text");
 
@@ -167,10 +175,16 @@ public sealed partial class TextFrame : ComponentBase, IDisposable
 
     /// <summary>
     /// Whether the last frame showed every character. In 3.2 a frame makes every picture it needs before it goes on, so
-    /// it always did. A renderer that leaves some for later frames has to be asked here, inside
-    /// <c>#if !RELEASED_PACKAGE</c>: the released package has nothing to ask.
+    /// it always did; this source leaves some for later frames and says so.
     /// </summary>
-    private bool IsTextComplete() => true;
+    private bool IsTextComplete()
+    {
+#if RELEASED_PACKAGE
+        return true;
+#else
+        return !_renderer!.GlyphsWaiting;
+#endif
+    }
 
     private string NewText(int count)
     {
