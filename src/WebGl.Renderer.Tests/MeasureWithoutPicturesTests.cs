@@ -24,7 +24,6 @@ public sealed class MeasureWithoutPicturesTests : IDisposable
     private static readonly string ChessFontPath = Path.Combine("Fonts", "Merida.ttf");
     private static readonly string EmojiFontPath = Path.Combine("Fonts", "Noto-COLRv1-subset.ttf");
 
-    // No blank in either: the MTSDF atlas counts a blank as a glyph it holds, though it has no picture.
     // U+4E2D is a character DejaVu lacks.
     public static TheoryData<string, bool> InkOnly => new()
     {
@@ -41,6 +40,9 @@ public sealed class MeasureWithoutPicturesTests : IDisposable
     public void MeasureText_MakesNoPicture(string text, bool shapedByGlyphId)
     {
         if (shapedByGlyphId) _renderer.TextShaper = new GlyphIdShaper();
+        // The MTSDF atlas counts a blank as a glyph it holds, though it has no picture, and what the face lacks is
+        // drawn as one. So that one goes in before the count is taken.
+        if (text.Contains('\u4E2D')) _renderer.MeasureText("\u4E2D", FontOf(text), 32f);
         var held = _renderer.Atlas.Footprint.Glyphs;
 
         var (width, height) = _renderer.MeasureText(text, FontOf(text), 32f);
