@@ -19,7 +19,8 @@ namespace WebGl.Renderer;
 /// answers from the face's colour tables (COLR, SVG, CBDT) and, for a glyph they list, from
 /// <see cref="RgbaGlyphBitmap.IsColored"/>, and caches the decision per (font, glyph). Layout takes an
 /// outline glyph's size and advance from its outline, so no picture is made to measure it; only the draw
-/// makes one (an emoji is the exception: its size is known only from its picture). A Unicode-range heuristic would be wrong here:
+/// makes one (an emoji is the exception: its size is known only from its picture), and with
+/// <see cref="RequestFrame"/> set a frame draws only as many new pictures as fit in <see cref="GlyphTimePerFrame"/>. A Unicode-range heuristic would be wrong here:
 /// chess's piece codepoints U+2654–265F sit inside the "emoji" ranges but are plain MTSDF outlines
 /// in Merida.ttf, and must stay on the Sdf pipeline.</para>
 ///
@@ -44,6 +45,9 @@ public sealed partial class WebGlRenderer
     // How far each glyph of _shapedLine moves the pen, scaled: DrawText measures the line, then draws it by the same
     // numbers, so a glyph keeps its place whatever becomes of its picture. Reused like the line.
     private readonly List<float> _lineAdvances = new(capacity: 64);
+    // Per glyph of the line: whether it has a picture to draw. A space has none, and neither has one larger than a page
+    // of the atlas, which would be made again in every frame and never be kept. Neither is looked up.
+    private readonly List<bool> _lineInk = new(capacity: 64);
 
     private SdfFontAtlas.GlyphInfo ResolveSdfGlyph(in ShapedGlyph sg, string fontFamily, float fontSize)
         => sg.Glyph is { } id
@@ -61,9 +65,10 @@ public sealed partial class WebGlRenderer
     /// glyph identity and asks the colour-glyph atlas, returning false when it is not a colour
     /// glyph at all so the caller falls back to <see cref="ResolveSdfGlyph"/>.</summary>
     private bool TryResolveColorGlyph(in ShapedGlyph sg, string fontFamily, float fontSize,
-        out WebGlColorGlyphAtlas.GlyphInfo info)
+        out WebGlColorGlyphAtlas.GlyphInfo info, out (uint Gid, string? Type1Name) identity)
     {
         var id = sg.Glyph ?? _atlas.Rasterizer.ResolveGlyphIdentity(fontFamily, sg.Source, charCode: -1, GlyphMapHint.Auto);
+        identity = (id.Gid, id.Type1Name);
         return _colorGlyphAtlas.TryGetGlyph(fontFamily, id.Gid, id.Type1Name, fontSize, out info);
     }
 
@@ -83,7 +88,7 @@ public sealed partial class WebGlRenderer
         foreach (ref readonly var sg in CollectionsMarshal.AsSpan(_shapedLine))
         {
             float advanceX, bearingY, height;
-            if (TryResolveColorGlyph(in sg, fontFamily, fontSize, out var cg))
+            if (TryResolveColorGlyph(in sg, fontFamily, fontSize, out var cg, out _))
             {
                 var cscale = WebGlColorGlyphAtlas.GetGlyphScale(fontSize);
                 advanceX = cg.AdvanceX * cscale;
@@ -132,6 +137,7 @@ public sealed partial class WebGlRenderer
         foreach (var bucket in _colorPageVertices) bucket.Clear();
         var anyGlyphs = false;
         var anyColorGlyphs = false;
+        var resident = ResidentGlyphs(fontFamily);
 
         var remaining = text;
         for (var lineIdx = 0; lineIdx < lineCount; lineIdx++)
@@ -152,10 +158,12 @@ public sealed partial class WebGlRenderer
             var maxDescent = 0f;
             var first = true;
             _lineAdvances.Clear();
+            _lineInk.Clear();
             foreach (ref readonly var sg in CollectionsMarshal.AsSpan(_shapedLine))
             {
                 float scaledBearingX, scaledBearingY, scaledWidth, scaledHeight, scaledAdvance;
-                if (TryResolveColorGlyph(in sg, fontFamily, fontSize, out var cg))
+                var ink = false;
+                if (TryResolveColorGlyph(in sg, fontFamily, fontSize, out var cg, out _))
                 {
                     var cscale = WebGlColorGlyphAtlas.GetGlyphScale(fontSize);
                     scaledBearingX = cg.BearingX * cscale;
@@ -172,7 +180,9 @@ public sealed partial class WebGlRenderer
                     scaledWidth = g.Width * glyphScale;
                     scaledHeight = g.Height * glyphScale;
                     scaledAdvance = g.AdvanceX * glyphScale;
+                    ink = g.Width > 0 && g.Height > 0 && g.Width <= _atlas.PageDimension && g.Height <= _atlas.PageDimension;
                 }
+                _lineInk.Add(ink);
                 if (first && scaledWidth > 0) { firstBearingX = scaledBearingX; first = false; }
                 if (scaledWidth > 0) { lastRightEdge = advanceSum + sg.XOffset + scaledBearingX + scaledWidth; }
                 if (scaledBearingY > maxAscent) maxAscent = scaledBearingY;
@@ -206,8 +216,9 @@ public sealed partial class WebGlRenderer
             var drawn = 0;
             foreach (ref readonly var sg in CollectionsMarshal.AsSpan(_shapedLine))
             {
+                var hasInk = _lineInk[drawn];
                 var advance = _lineAdvances[drawn++];
-                if (TryResolveColorGlyph(in sg, fontFamily, fontSize, out var colorGlyph))
+                if (TryResolveColorGlyph(in sg, fontFamily, fontSize, out var colorGlyph, out var identity))
                 {
                     var cscale = WebGlColorGlyphAtlas.GetGlyphScale(fontSize);
                     if (colorGlyph.Width > 0)
@@ -224,8 +235,9 @@ public sealed partial class WebGlRenderer
                     continue;
                 }
 
-                var glyph = ResolveSdfGlyph(in sg, fontFamily, fontSize);
-                if (glyph.Width > 0)
+                // A glyph that waits for a later frame leaves its place free: the pen moves by the measured advance.
+                if (hasInk && TryFetchSdfGlyph(in sg, identity, fontFamily, fontSize, resident, out var glyph)
+                    && glyph.Width > 0)
                 {
                     AddGlyphQuad(in glyph, glyphScale,
                         // BearingX/Y on the SDF atlas are to the TEXTURE edges (incl. spread

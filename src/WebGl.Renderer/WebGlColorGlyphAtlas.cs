@@ -66,8 +66,13 @@ internal sealed class WebGlColorGlyphAtlas
     private readonly Dictionary<SizedKey, GlyphInfo> _glyphs = new();
     private readonly List<Page> _pages = new();
 
-    public WebGlColorGlyphAtlas(WebGlContext ctx, ManagedFontRasterizer rasterizer, int maxTextureDimension)
+    // A picture is made as soon as it is asked for, and its time counts against the frame's.
+    private readonly FrameGlyphs _frame;
+
+    public WebGlColorGlyphAtlas(WebGlContext ctx, ManagedFontRasterizer rasterizer, int maxTextureDimension,
+        FrameGlyphs frame)
     {
+        _frame = frame;
         _ctx = ctx;
         _rasterizer = rasterizer;
         _pageDim = Math.Clamp(DefaultPageDim, MinPageDim, Math.Max(MinPageDim, maxTextureDimension));
@@ -152,9 +157,12 @@ internal sealed class WebGlColorGlyphAtlas
     private RgbaGlyphBitmap Rasterize(string fontFamily, uint gid, string? type1Name, int sizePx)
     {
         PicturesMade++;
-        return type1Name is not null
+        var began = _frame.Begin();
+        var bitmap = type1Name is not null
             ? _rasterizer.RasterizeGlyphByType1Name(fontFamily, sizePx, type1Name)
             : _rasterizer.RasterizeGlyphByGid(fontFamily, sizePx, gid);
+        _frame.Stop(began);
+        return bitmap;
     }
 
     private GlyphInfo Pack(SizedKey key, in RgbaGlyphBitmap bitmap)
