@@ -18,7 +18,8 @@ namespace WebGl.Renderer;
 /// MTSDF field cannot represent — see the text-rendering partial's class doc for the routing rule.
 ///
 /// <para>Frame shape (mirrors the Chess.Web canvas pattern, render-on-demand, no RAF loop):
-/// <c>Clear(bg)</c> → GameUI/caller issues draws → <c>Present()</c>.</para>
+/// <c>Clear(bg)</c> → GameUI/caller issues draws → <c>Present()</c>. A host that sets <see cref="RequestFrame"/>
+/// is asked for another one while new characters wait for their pictures.</para>
 /// </summary>
 public sealed partial class WebGlRenderer : Renderer<WebGlContext>
 {
@@ -52,7 +53,7 @@ public sealed partial class WebGlRenderer : Renderer<WebGlContext>
             backend: _atlasBackend,
             diskCache: diskCache,
             synchronousRasterize: true);       // browser WASM: no real thread pool without COOP/COEP
-        _colorGlyphAtlas = new WebGlColorGlyphAtlas(ctx, rasterizer, ctx.MaxTextureSize);
+        _colorGlyphAtlas = new WebGlColorGlyphAtlas(ctx, rasterizer, ctx.MaxTextureSize, _frameGlyphs);
     }
 
     /// <summary>
@@ -109,6 +110,7 @@ public sealed partial class WebGlRenderer : Renderer<WebGlContext>
         ResetClipStack();
         _activePipeline = null;
         _activeColor = null;
+        _frameGlyphs.Start();
         _atlas.BeginFrame();
         Surface.Emit(Opcode.Clear, [
             WebGlContext.F(background.RedF), WebGlContext.F(background.GreenF),
@@ -116,7 +118,8 @@ public sealed partial class WebGlRenderer : Renderer<WebGlContext>
     }
 
     /// <summary>Flush the frame to the GPU: one atlas-sync interop call when glyph pages changed
-    /// (for a pre-baked atlas: once, at startup), then one draw-stream interop call. Synchronous.</summary>
+    /// (for a pre-baked atlas: once, at startup), then one draw-stream interop call. Synchronous. Then, where
+    /// characters wait and <see cref="RequestFrame"/> is set, it is called.</summary>
     public void Present()
     {
         var atlasDirty = _atlasBackend.SyncDirtyPages(_atlas);
@@ -134,6 +137,7 @@ public sealed partial class WebGlRenderer : Renderer<WebGlContext>
         _bridge.Flush(Surface.SurfaceId,
             CollectionsMarshal.AsSpan(Surface.Commands),
             CollectionsMarshal.AsSpan(Surface.Vertices));
+        AskForTheRest();
     }
 
     public override void Resize(uint width, uint height)
