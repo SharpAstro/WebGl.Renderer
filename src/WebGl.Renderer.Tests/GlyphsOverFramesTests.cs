@@ -1,0 +1,287 @@
+using DIR.Lib;
+using SharpAstro.Fonts.Rendering;
+using SharpAstro.Fonts.Tables.Cmap;
+using SharpAstro.Raster;
+using Shouldly;
+using System.Text;
+using WebGl.Renderer.Tests.Fakes;
+using static WebGl.Renderer.Tests.Fakes.TestGeometry;
+using Xunit;
+
+namespace WebGl.Renderer.Tests;
+
+/// <summary>
+/// With <see cref="WebGlRenderer.RequestFrame"/> set, the pictures of new characters are made over several frames.
+/// The clock moves one millisecond at each reading, so a picture costs one millisecond and nothing waits on a real one.
+/// </summary>
+public sealed class GlyphsOverFramesTests : IDisposable
+{
+    private static readonly string FontPath = Path.Combine("Fonts", "DejaVuSans.ttf");
+    private static readonly string EmojiFontPath = Path.Combine("Fonts", "Noto-COLRv1-subset.ttf");
+    private static readonly RGBAColor32 Ink = new(255, 255, 255, 255);
+
+    // Ten different characters, none of them blank.
+    private const string Ten = "abcdefghij";
+
+    private readonly FakeWebGlBridge _bridge = new();
+    private readonly WebGlRenderer _renderer;
+    private readonly StepClock _clock = new();
+    private int _requests;
+
+    public GlyphsOverFramesTests()
+    {
+        _renderer = WebGlRenderer.Create(_bridge, "frames-canvas", 400, 300);
+        _renderer.Clock = _clock;
+    }
+
+    public void Dispose() => _renderer.Dispose();
+
+    [Fact]
+    public void AFrame_StopsWhenItsTimeIsUsedUp_AndAsksForAnotherOnce()
+    {
+        _renderer.RequestFrame = () => _requests++;
+        var held = _renderer.Atlas.Footprint.Glyphs;
+
+        _renderer.Clear(new RGBAColor32(0, 0, 0, 255));
+        Draw(_renderer, Ten);
+        _requests.ShouldBe(0, "asked at the end of the frame, not inside it");
+        _renderer.Present();
+
+        (_renderer.Atlas.Footprint.Glyphs - held).ShouldBe(4, "4 ms of pictures at 1 ms each");
+        Quads(_bridge).Count.ShouldBe(4);
+        _renderer.GlyphsWaiting.ShouldBeTrue();
+        _requests.ShouldBe(1);
+    }
+
+    [Fact]
+    public void AFrame_WithNoTimeAtAll_StillMakesOnePicture()
+    {
+        _renderer.RequestFrame = () => _requests++;
+        _renderer.GlyphTimePerFrame = TimeSpan.Zero;
+
+        for (var frame = 1; frame <= 3; frame++)
+        {
+            Frame(_renderer, Ten);
+            Quads(_bridge).Count.ShouldBe(frame);
+        }
+        _requests.ShouldBe(3);
+    }
+
+    [Fact]
+    public void EveryFrame_DrawsInTheFinishedPlaces_AndTheLastEqualsAllAtOnce_ThenNothingMoreIsAsked()
+    {
+        const string text = "The quick brown fox\njumps over Ünïcödé dogs";
+        var allAtOnce = new FakeWebGlBridge();
+        using var reference = WebGlRenderer.Create(allAtOnce, "at-once-canvas", 400, 300);
+        Frame(reference, text, TextAlign.Center);
+        var finished = Quads(allAtOnce);
+        _renderer.RequestFrame = () => _requests++;
+
+        var frames = 0;
+        do
+        {
+            Frame(_renderer, text, TextAlign.Center);
+            frames++;
+            var quads = Quads(_bridge);
+            quads.ShouldAllBe(quad => finished.Contains(quad));
+            _requests.ShouldBe(_renderer.GlyphsWaiting ? frames : frames - 1);
+        }
+        while (_renderer.GlyphsWaiting && frames < 100);
+
+        _renderer.GlyphsWaiting.ShouldBeFalse();
+        frames.ShouldBeGreaterThan(3);
+        _bridge.Flushes[^1].Vertices.ShouldBe(allAtOnce.Flushes[^1].Vertices);
+
+        var readings = _clock.Readings;
+        Frame(_renderer, text, TextAlign.Center);
+        _requests.ShouldBe(frames - 1);
+        _clock.Readings.ShouldBe(readings, "a glyph known to be there is not timed");
+        _bridge.Flushes[^1].Vertices.ShouldBe(allAtOnce.Flushes[^1].Vertices);
+    }
+
+    [Fact]
+    public void SeveralDrawTextCalls_ShareTheTimeOfOneFrame()
+    {
+        _renderer.RequestFrame = () => _requests++;
+        var held = _renderer.Atlas.Footprint.Glyphs;
+
+        _renderer.Clear(new RGBAColor32(0, 0, 0, 255));
+        Draw(_renderer, "abc");
+        Draw(_renderer, "defgh");
+        Draw(_renderer, "ij");
+        _renderer.Present();
+
+        (_renderer.Atlas.Footprint.Glyphs - held).ShouldBe(4);
+        Quads(_bridge).Count.ShouldBe(4);
+        _requests.ShouldBe(1, "once per frame, however many texts wait");
+    }
+
+    [Fact]
+    public void AnEmojiInTheLine_IsMadeAtOnce_AndItsTimeCounts()
+    {
+        _renderer.TextShaper = new EmojiAmongOutlinesShaper(_renderer);
+        _renderer.RequestFrame = () => _requests++;
+
+        _renderer.Clear(new RGBAColor32(0, 0, 0, 255));
+        // Five outlines, then the emoji: it is made by the measuring of the line, before the first of them is fetched.
+        _renderer.DrawText("abcde\U0001F5BC", EmojiFontPath, 32f, Ink, Rect(0, 0, 400, 300), TextAlign.Near);
+        _renderer.Present();
+
+        _renderer.ColorGlyphAtlas.PicturesMade.ShouldBe(1);
+        var draws = Cmd.Decode(_bridge.Flushes[^1].Commands).Where(c => c.Op == Opcode.Draw).ToList();
+        // The emoji's millisecond leaves three of the four for outlines.
+        draws.Select(d => d.Slots[1] / 6).ShouldBe([3, 1]);
+        _renderer.GlyphsWaiting.ShouldBeTrue();
+        _requests.ShouldBe(1);
+    }
+
+    [Fact]
+    public void WithoutRequestFrame_OneFrameHasEveryPicture_AndTheClockIsNotRead()
+    {
+        _renderer.GlyphTimePerFrame = TimeSpan.Zero;
+
+        Frame(_renderer, Ten);
+
+        Quads(_bridge).Count.ShouldBe(10);
+        _renderer.GlyphsWaiting.ShouldBeFalse();
+        _clock.Readings.ShouldBe(0);
+    }
+
+    [Fact]
+    public void AGlyphLargerThanAPage_IsNotWaitedFor_AndTheOnesAfterItStillCome()
+    {
+        var bridge = new FakeWebGlBridge { MaxTextureSize = 64 };
+        using var small = WebGlRenderer.Create(bridge, "small-page-canvas", 400, 300);
+        small.Clock = _clock;
+        small.RequestFrame = () => _requests++;
+        small.GlyphTimePerFrame = TimeSpan.Zero;
+        // The case is there only if W does not fit a page and the two others do.
+        small.Atlas.MeasureGlyph(FontPath, new Rune('W')).Width.ShouldBeGreaterThan(small.Atlas.PageDimension);
+        small.Atlas.MeasureGlyph(FontPath, new Rune('i')).Width.ShouldBeLessThanOrEqualTo(small.Atlas.PageDimension);
+        var held = small.Atlas.Footprint.Glyphs;
+
+        var frames = 0;
+        do
+        {
+            Frame(small, "Wil");
+            frames++;
+        }
+        while (small.GlyphsWaiting && frames < 20);
+
+        frames.ShouldBe(2);
+        _requests.ShouldBe(1);
+        Quads(bridge).Count.ShouldBe(2);
+        (small.Atlas.Footprint.Glyphs - held).ShouldBe(2);
+    }
+
+    [Fact]
+    public void ATextThatNeedsMorePagesThanThereAre_StopsAsking_AndASmallerOneAsksAgain()
+    {
+        const string text = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        var bridge = new FakeWebGlBridge { MaxTextureSize = 64 };
+        using var small = WebGlRenderer.Create(bridge, "few-pages-canvas", 400, 300);
+        small.Clock = _clock;
+        small.RequestFrame = () => _requests++;
+
+        var frames = 0;
+        do
+        {
+            Frame(small, text);
+            frames++;
+        }
+        while (small.GlyphsWaiting && frames < 200);
+
+        small.GlyphsWaiting.ShouldBeFalse("the asking ends");
+        _requests.ShouldBe(frames - 1);
+        Quads(bridge).Count.ShouldBeLessThan(text.Length, "else the text fits and the case is not there");
+
+        _requests = 0;
+        small.GlyphTimePerFrame = TimeSpan.Zero;
+        frames = 0;
+        do
+        {
+            Frame(small, "il");
+            frames++;
+        }
+        while (small.GlyphsWaiting && frames < 20);
+
+        small.GlyphsWaiting.ShouldBeFalse();
+        _requests.ShouldBeGreaterThan(0);
+        Quads(bridge).Count.ShouldBe(2);
+    }
+
+    private static void Draw(WebGlRenderer renderer, string text, TextAlign align = TextAlign.Near)
+        => renderer.DrawText(text, FontPath, 16f, Ink, Rect(0, 0, 400, 300), align, align);
+
+    private static void Frame(WebGlRenderer renderer, string text, TextAlign align = TextAlign.Near)
+    {
+        renderer.Clear(new RGBAColor32(0, 0, 0, 255));
+        Draw(renderer, text, align);
+        renderer.Present();
+    }
+
+    // The top left and bottom right corner of every glyph quad the last frame drew.
+    private static List<(float X0, float Y0, float X1, float Y1)> Quads(FakeWebGlBridge bridge)
+    {
+        var (commands, vertices) = bridge.Flushes[^1];
+        var quads = new List<(float, float, float, float)>();
+        foreach (var draw in Cmd.Decode(commands).Where(c => c.Op == Opcode.Draw))
+        {
+            // Six vertices of x, y, u, v per quad: vertex 0 is the top left corner, vertex 2 the bottom right one.
+            for (var first = draw.Slots[0]; first < draw.Slots[0] + draw.Slots[1] * 4; first += 6 * 4)
+            {
+                quads.Add((vertices[first], vertices[first + 1], vertices[first + 8], vertices[first + 9]));
+            }
+        }
+        return quads;
+    }
+
+    private sealed class StepClock : TimeProvider
+    {
+        private long _now;
+
+        public int Readings { get; private set; }
+
+        public override long TimestampFrequency => 1000;
+
+        public override long GetTimestamp()
+        {
+            Readings++;
+            return ++_now;
+        }
+    }
+
+    // One face for a line with an emoji: the emoji subset's own layer glyphs are its outlines, so the letters of the
+    // text are given those, and the emoji its own glyph.
+    private sealed class EmojiAmongOutlinesShaper : ITextShaper
+    {
+        private readonly List<uint> _outlines = [];
+
+        public EmojiAmongOutlinesShaper(WebGlRenderer renderer)
+        {
+            var emoji = renderer.Atlas.Rasterizer
+                .ResolveGlyphIdentity(EmojiFontPath, new Rune(0x1F5BC), charCode: -1, GlyphMapHint.Auto).Gid;
+            var camera = renderer.Atlas.Rasterizer
+                .ResolveGlyphIdentity(EmojiFontPath, new Rune(0x1F4F7), charCode: -1, GlyphMapHint.Auto).Gid;
+            for (uint gid = 1; gid < 200 && _outlines.Count < 5; gid++)
+            {
+                if (gid == emoji || gid == camera) continue;
+                var metrics = renderer.Atlas.MeasureGlyphByGid(EmojiFontPath, gid);
+                if (metrics.Width > 0 && metrics.Height > 0) _outlines.Add(gid);
+            }
+            _outlines.Count.ShouldBe(5, "outline glyphs in the emoji face");
+        }
+
+        public void Shape(ReadOnlySpan<char> text, string fontPath, float fontSize,
+            ManagedFontRasterizer rasterizer, List<ShapedGlyph> output)
+        {
+            output.Clear();
+            foreach (var rune in text.EnumerateRunes())
+            {
+                var id = rasterizer.ResolveGlyphIdentity(fontPath, rune, charCode: -1, GlyphMapHint.Auto);
+                if (rune.IsAscii) id = id with { Gid = _outlines[rune.Value - 'a'], Type1Name = null };
+                output.Add(new ShapedGlyph(rune, id, output.Count, XAdvanceAdjust: 0f, XOffset: 0f, YOffset: 0f));
+            }
+        }
+    }
+}
