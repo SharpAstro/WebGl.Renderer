@@ -1,0 +1,49 @@
+<!-- A page a person opens once, to read how long a frame takes while text with new characters is drawn (WebGl.Renderer
+     #33). See README.md. src/Directory.Packages.props does not reach tools/, so the versions are written here. -->
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Interpreted, as a build without the wasm-tools workload is: no AOT and no native relink. -->
+    <RunAOTCompilation>false</RunAOTCompilation>
+    <WasmBuildNative>false</WasmBuildNative>
+    <!-- Without this each of the two builds would compile the other's generated files (see Directory.Build.props). -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
+    <!-- Set it to a version of SharpAstro.WebGl (3.2.*) to run the page on the released package instead of this source. -->
+    <DefineConstants Condition="'$(WebGlPackage)' != ''">$(DefineConstants);RELEASED_PACKAGE</DefineConstants>
+    <!-- The font the page draws with. It is copied to wwwroot/fonts (ignored by git) and never committed. -->
+    <PageFont Condition="'$(PageFont)' == ''">C:\Windows\Fonts\NotoSansSC-Regular.ttf</PageFont>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.*" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.*" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(WebGlPackage)' == ''">
+    <ProjectReference Include="..\..\src\WebGl.Renderer\WebGl.Renderer.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WebGlPackage)' != ''">
+    <PackageReference Include="SharpAstro.WebGl" Version="$(WebGlPackage)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Added by CopyPageFont, so that a font copied by this build is a static web asset of this build too. -->
+    <Content Remove="wwwroot\fonts\**" />
+  </ItemGroup>
+
+  <Target Name="CopyPageFont" BeforeTargets="AssignTargetPaths;ResolveProjectStaticWebAssets">
+    <!-- A copy left by an earlier build is removed where PageFont names no file, so the page never runs on a font
+         that was not asked for. -->
+    <Delete Condition="!Exists('$(PageFont)')" Files="wwwroot\fonts\page-font.ttf" />
+    <Copy Condition="Exists('$(PageFont)')" SourceFiles="$(PageFont)" DestinationFiles="wwwroot\fonts\page-font.ttf" />
+    <ItemGroup>
+      <Content Include="wwwroot\fonts\page-font.ttf" Condition="Exists('wwwroot\fonts\page-font.ttf')" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+</Project>

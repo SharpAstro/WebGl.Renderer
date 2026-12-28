@@ -1,0 +1,4 @@
+# The font the build copies in (PageFont in TextFramePage.csproj).
+wwwroot/fonts/
+bin/
+obj/

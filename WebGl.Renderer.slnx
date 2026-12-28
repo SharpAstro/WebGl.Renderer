@@ -3,4 +3,7 @@
     <Project Path="src/WebGl.Renderer.Tests/WebGl.Renderer.Tests.csproj" />
     <Project Path="src/WebGl.Renderer/WebGl.Renderer.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/TextFramePage/TextFramePage.csproj" />
+  </Folder>
 </Solution>

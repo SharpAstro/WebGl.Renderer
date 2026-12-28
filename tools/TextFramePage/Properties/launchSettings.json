@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "TextFramePage": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:5233",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}

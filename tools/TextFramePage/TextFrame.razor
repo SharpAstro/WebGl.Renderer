@@ -1,0 +1,13 @@
+<h1>Frame time of new text (WebGl.Renderer #33)</h1>
+<p>The run starts by itself. Keep this tab in front until the lines to copy are there.</p>
+<p><strong>@_status</strong></p>
+@if (_report is not null)
+{
+    <pre>@_report</pre>
+}
+@if (_font is not null)
+{
+    @* A fixed CSS size and a ratio of 1: the backing buffer is 960 x 540 on every screen, so two runs in one browser
+       draw the same picture. *@
+    <WebGlCanvas Id="text" Class="page" MaxDevicePixelRatio="1" OnReady="RunAsync" />
+}
