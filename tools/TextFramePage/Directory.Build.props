@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- The build against the released package (-p:WebGlPackage=3.2.*) keeps its own obj and bin. Sharing them, it would
+       leave the build against the source a project.assets.json and a boot manifest that name the package, and the
+       other way round. It has to be said here: the SDK reads these two before it reads the project. -->
+  <PropertyGroup Condition="'$(WebGlPackage)' != ''">
+    <BaseIntermediateOutputPath>obj\released\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin\released\</BaseOutputPath>
+  </PropertyGroup>
+
+</Project>

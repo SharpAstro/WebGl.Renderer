@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frame time of new text</title>
+    <base href="/">
+    <link rel="icon" href="data:,">
+    <link rel="preload" id="webassembly">
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 16px; }
+        pre { white-space: pre-wrap; border: 1px solid #888; padding: 8px; }
+        canvas.page { display: block; width: 960px; height: 540px; }
+    </style>
+    <script type="importmap"></script>
+</head>
+<body>
+    <div id="app">Loading .NET.</div>
+    <script src="textframe.js"></script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+</body>
+</html>
