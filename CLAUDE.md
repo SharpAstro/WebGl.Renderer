@@ -44,8 +44,8 @@ CI restores DIR.Lib from NuGet. Verify pin changes with `-p:UseLocalDirLib=false
 
 - Atlas config MUST be `framesInFlight: 1, synchronousRasterize: true` — browser WASM without
   COOP/COEP (e.g. GitHub Pages) has no real thread pool; `Task.Run` rasterization stalls.
-- With `RequestFrame` set, the renderer keeps which glyphs are in the atlas itself (page and `PageStamp` per glyph):
-  on a synchronous atlas `rasterizeOnMiss: false` makes the picture all the same, so the atlas cannot be asked.
+- With `RequestFrame` set, ask `HasGlyph` / `HasGlyphByGid` whether a glyph is there: on a synchronous atlas
+  `GetGlyph` with `rasterizeOnMiss: false` makes the picture all the same.
 - MemoryView spans passed to the bridge are only valid during the call — JS consumes
   synchronously, never retains.
 - `Draw` records carry a FLOAT offset (byte = ×4), not a vertex index — mixed strides

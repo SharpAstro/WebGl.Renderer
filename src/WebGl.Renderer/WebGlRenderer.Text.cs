@@ -55,6 +55,13 @@ public sealed partial class WebGlRenderer
             ? _atlas.GetGlyphByGid(fontFamily, id.Gid, id.Type1Name)
             : _atlas.GetGlyph(fontFamily, fontSize, sg.Source);
 
+    // Whether the atlas has the picture of the glyph ResolveSdfGlyph fetches, asked by the same identity. Asking makes
+    // none. GetGlyph with rasterizeOnMiss: false would not do, since a synchronous atlas makes the picture all the same.
+    private bool HasSdfGlyph(in ShapedGlyph sg, string fontFamily)
+        => sg.Glyph is { } id
+            ? _atlas.HasGlyphByGid(fontFamily, id.Gid, id.Type1Name)
+            : _atlas.HasGlyph(fontFamily, sg.Source);
+
     // The size and advance of the glyph ResolveSdfGlyph draws, for layout: the same numbers to the bit, read off the
     // outline with no picture made. This atlas rasterizes synchronously, so nothing is queued and the draw makes it.
     private MtsdfGlyphMetrics MeasureSdfGlyph(in ShapedGlyph sg, string fontFamily)
@@ -66,10 +73,9 @@ public sealed partial class WebGlRenderer
     /// glyph identity and asks the colour-glyph atlas, returning false when it is not a colour
     /// glyph at all so the caller falls back to <see cref="ResolveSdfGlyph"/>.</summary>
     private bool TryResolveColorGlyph(in ShapedGlyph sg, string fontFamily, float fontSize,
-        out WebGlColorGlyphAtlas.GlyphInfo info, out (uint Gid, string? Type1Name) identity)
+        out WebGlColorGlyphAtlas.GlyphInfo info)
     {
         var id = sg.Glyph ?? _atlas.Rasterizer.ResolveGlyphIdentity(fontFamily, sg.Source, charCode: -1, GlyphMapHint.Auto);
-        identity = (id.Gid, id.Type1Name);
         return _colorGlyphAtlas.TryGetGlyph(fontFamily, id.Gid, id.Type1Name, fontSize, out info);
     }
 
@@ -89,7 +95,7 @@ public sealed partial class WebGlRenderer
         foreach (ref readonly var sg in CollectionsMarshal.AsSpan(_shapedLine))
         {
             float advanceX, bearingY, height;
-            if (TryResolveColorGlyph(in sg, fontFamily, fontSize, out var cg, out _))
+            if (TryResolveColorGlyph(in sg, fontFamily, fontSize, out var cg))
             {
                 var cscale = WebGlColorGlyphAtlas.GetGlyphScale(fontSize);
                 advanceX = cg.AdvanceX * cscale;
@@ -138,7 +144,6 @@ public sealed partial class WebGlRenderer
         foreach (var bucket in _colorPageVertices) bucket.Clear();
         var anyGlyphs = false;
         var anyColorGlyphs = false;
-        var resident = ResidentGlyphs(fontFamily);
 
         var remaining = text;
         for (var lineIdx = 0; lineIdx < lineCount; lineIdx++)
@@ -164,7 +169,7 @@ public sealed partial class WebGlRenderer
             {
                 float scaledBearingX, scaledBearingY, scaledWidth, scaledHeight, scaledAdvance;
                 var ink = false;
-                if (TryResolveColorGlyph(in sg, fontFamily, fontSize, out var cg, out _))
+                if (TryResolveColorGlyph(in sg, fontFamily, fontSize, out var cg))
                 {
                     var cscale = WebGlColorGlyphAtlas.GetGlyphScale(fontSize);
                     scaledBearingX = cg.BearingX * cscale;
@@ -219,7 +224,7 @@ public sealed partial class WebGlRenderer
             {
                 var hasInk = _lineInk[drawn];
                 var advance = _lineAdvances[drawn++];
-                if (TryResolveColorGlyph(in sg, fontFamily, fontSize, out var colorGlyph, out var identity))
+                if (TryResolveColorGlyph(in sg, fontFamily, fontSize, out var colorGlyph))
                 {
                     var cscale = WebGlColorGlyphAtlas.GetGlyphScale(fontSize);
                     if (colorGlyph.Width > 0)
@@ -237,7 +242,7 @@ public sealed partial class WebGlRenderer
                 }
 
                 // A glyph that waits for a later frame leaves its place free: the pen moves by the measured advance.
-                if (hasInk && TryFetchSdfGlyph(in sg, identity, fontFamily, fontSize, resident, out var glyph)
+                if (hasInk && TryFetchSdfGlyph(in sg, fontFamily, fontSize, out var glyph)
                     && glyph.Width > 0)
                 {
                     AddGlyphQuad(in glyph, glyphScale,
