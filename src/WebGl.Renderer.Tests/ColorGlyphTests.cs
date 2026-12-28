@@ -13,7 +13,8 @@ namespace WebGl.Renderer.Tests;
 /// <see cref="WebGlColorGlyphAtlas"/> + the <see cref="PipelineId.ColorGlyph"/> pipeline, while a
 /// monochrome outline glyph that happens to sit inside a Unicode "emoji" range (a Merida.ttf chess
 /// piece, U+2654-265F) must stay on the MTSDF <see cref="PipelineId.Sdf"/> pipeline. Routing is
-/// decided from <see cref="RgbaGlyphBitmap.IsColored"/> alone -- never a codepoint-range heuristic.
+/// decided from the face's COLR, SVG and CBDT tables and, for a glyph they list, from
+/// <see cref="RgbaGlyphBitmap.IsColored"/> -- never a codepoint-range heuristic.
 /// </summary>
 public sealed class ColorGlyphTests : IDisposable
 {

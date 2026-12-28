@@ -20,7 +20,8 @@ CI restores DIR.Lib from NuGet. Verify pin changes with `-p:UseLocalDirLib=false
   ONE `[JSImport]` call.
   `WebGlRenderer.Text.cs` ports VkRenderer's DrawText layout loop over TWO atlases: MTSDF for
   every outline glyph, plus an RGBA bitmap atlas (`WebGlColorGlyphAtlas`) for a COLOUR glyph
-  (COLR/CBDT emoji) -- routed by the rasterizer's `IsColored` result, never a Unicode-range
+  (COLR/CBDT emoji) -- routed by the face's COLR, SVG and CBDT tables and, for a glyph they list,
+  by the rasterizer's `IsColored` result, never a Unicode-range
   heuristic (chess piece codepoints sit inside "emoji" ranges but are plain MTSDF outlines).
 - `Opcode.cs` + `wwwroot/webgl-renderer.js` are a WIRE PROTOCOL — fixed 8-int32 records, float
   payloads bit-cast into int slots, opcode numbers and the JS `ATTRIBS` table must stay in sync

@@ -7,9 +7,10 @@ public sealed partial class WebGlRenderer
 {
     private readonly FrameGlyphs _frameGlyphs = new();
 
-    // The glyphs known to be in the MTSDF atlas, per font: the page each is on and that page's stamp then. A stamp that
-    // changed means the page was recycled and the glyph is unknown again. The atlas cannot be asked without making the
-    // picture: on a synchronous one, rasterizeOnMiss: false makes it all the same.
+    // The glyphs this renderer has fetched from the MTSDF atlas, per font: the page each is on and that page's stamp then.
+    // A stamp that changed means the page was recycled and the glyph is unknown again. The atlas cannot be asked without
+    // making the picture: on a synchronous one, rasterizeOnMiss: false makes it all the same. They are kept while
+    // RequestFrame is null too, so that what such a frame drew is not waited for once it is set.
     private readonly Dictionary<string, Dictionary<(uint Gid, string? Type1Name), (int Page, long Stamp)>> _resident = [];
 
     // How many frames since the last complete one found no room in the atlas.
@@ -23,6 +24,9 @@ public sealed partial class WebGlRenderer
     /// drawn. Schedule that draw for the next animation frame; do not draw inside the call. Null (the default) makes
     /// every picture in the frame that needs it, however long that takes.
     /// <para>A capture of a single frame leaves this null, or sets it to null for that frame.</para>
+    /// <para>The renderer knows only the characters it has drawn itself. One whose picture reached the atlas another way,
+    /// from a pre-baked <c>.sdfg</c>, <see cref="PrimeFonts"/> or <see cref="Atlas"/>, counts as new at its first draw: it
+    /// can wait for a later frame though its picture is there, once new characters have used up this one's time.</para>
     /// <para>It stops being called when a text can never be complete, because it needs more pages than the atlas has.
     /// A later draw by the host, of a smaller text, asks again.</para>
     /// </summary>
@@ -33,6 +37,12 @@ public sealed partial class WebGlRenderer
         {
             _requestFrame = value;
             _frameGlyphs.Timed = value is not null;
+            if (value is null)
+            {
+                // Nothing waits for a host that gets every picture at once.
+                _frameGlyphs.Waiting = false;
+                _noRoomFrames = 0;
+            }
         }
     }
 
@@ -56,20 +66,26 @@ public sealed partial class WebGlRenderer
         set => _frameGlyphs.Clock = value;
     }
 
-    private Dictionary<(uint Gid, string? Type1Name), (int Page, long Stamp)>? ResidentGlyphs(string fontFamily)
+    private Dictionary<(uint Gid, string? Type1Name), (int Page, long Stamp)> ResidentGlyphs(string fontFamily)
     {
-        if (!_frameGlyphs.Timed) return null;
         if (!_resident.TryGetValue(fontFamily, out var glyphs)) _resident[fontFamily] = glyphs = [];
         return glyphs;
     }
 
-    // The glyph to draw now, or false for one that waits. resident is null when every picture is made at once.
+    // The glyph to draw now, or false for one that waits. None waits while RequestFrame is null.
     private bool TryFetchSdfGlyph(in ShapedGlyph sg, (uint Gid, string? Type1Name) id, string fontFamily, float fontSize,
-        Dictionary<(uint Gid, string? Type1Name), (int Page, long Stamp)>? resident, out SdfFontAtlas.GlyphInfo glyph)
+        Dictionary<(uint Gid, string? Type1Name), (int Page, long Stamp)> resident, out SdfFontAtlas.GlyphInfo glyph)
     {
-        if (resident is null || (resident.TryGetValue(id, out var at) && _atlas.PageStamp(at.Page) == at.Stamp))
+        if (resident.TryGetValue(id, out var at) && _atlas.PageStamp(at.Page) == at.Stamp)
         {
             glyph = ResolveSdfGlyph(in sg, fontFamily, fontSize);
+            return true;
+        }
+
+        if (!_frameGlyphs.Timed)
+        {
+            glyph = ResolveSdfGlyph(in sg, fontFamily, fontSize);
+            if (glyph.IsFinal) Remember(resident, id, in glyph);
             return true;
         }
 
@@ -92,11 +108,17 @@ public sealed partial class WebGlRenderer
             return false;
         }
 
+        Remember(resident, id, in glyph);
+        return true;
+    }
+
+    private void Remember(Dictionary<(uint Gid, string? Type1Name), (int Page, long Stamp)> resident,
+        (uint Gid, string? Type1Name) id, in SdfFontAtlas.GlyphInfo glyph)
+    {
         // A blank is on no page, but a wipe drops it too, and a wipe changes page 0's stamp.
         var page = 0;
         if (glyph.Width > 0) _atlas.DecodePage(in glyph, out page, out _, out _);
         resident[id] = (page, _atlas.PageStamp(page));
-        return true;
     }
 
     // At the end of a frame: ask for another while characters wait, but never without end.

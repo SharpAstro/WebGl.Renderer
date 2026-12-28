@@ -21,6 +21,10 @@ public sealed partial class TextFrame : ComponentBase, IDisposable
     private const string FontFile = "fonts/page-font.ttf";
     private const string FontId = "mem:page-font";
     private const int Rounds = 5;
+
+    /// <summary>The most frames one text may take. A frame makes at least one picture, so the longest text here needs
+    /// about 100.</summary>
+    private const int MaxFramesPerText = 600;
     private const int CharactersPerLine = 20;
     private const float FontSize = 32f;
     private const int Margin = 20;
@@ -151,7 +155,12 @@ public sealed partial class TextFrame : ComponentBase, IDisposable
             longestGap = Math.Max(longestGap, now - previous);
             previous = now;
         }
-        while (!complete);
+        while (!complete && frames < MaxFramesPerText);
+
+        if (!complete)
+        {
+            throw new InvalidOperationException($"A text was not complete after {MaxFramesPerText} frames.");
+        }
 
         return new Sample(longestGap, longestNet, frames);
     }

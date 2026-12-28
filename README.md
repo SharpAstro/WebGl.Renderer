@@ -71,6 +71,10 @@ Here `self` is a `DotNetObjectReference` to the component whose `[JSInvokable] D
 `Present`. Leave `RequestFrame` null (the default), or set it to null for one frame, to get every picture at once, as a
 capture of a single frame needs.
 
+The renderer knows only the characters it has drawn itself. A picture that reached the atlas another way (a pre-baked
+`.sdfg`, `PrimeFonts`, a call on `Atlas`) counts as new at its first draw, so that character can wait for a later frame
+though its picture is there. The text still completes.
+
 ## A browser that runs WebAssembly slowly
 
 Edge switches its WebAssembly compiler off while "Enhance your security on the web" applies to a site, and .NET then runs
