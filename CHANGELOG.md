@@ -6,6 +6,21 @@ The version NUMBER is not here: it lives in `src/Directory.Build.props` (`Versio
 build job reads that property back rather than restating it, so a package can never declare a version
 this file disagrees with. Bump it there and add the entry here, in the same commit.
 
+## 3.5
+
+**While `RequestFrame` is set, a frame spends as long on new pictures as the page needs for the rest of its frame**
+(WebGl.Renderer #37). No API added or removed, but `GlyphTimePerFrame` has a new default. A page that takes long to
+repaint paid one whole repaint for each new Chinese character, so the text was long in coming. Several pictures now share
+one repaint.
+
+- Left alone, `GlyphTimePerFrame` is 4 ms, or what the last frame took from `Clear` to the end of `Present` without its
+  pictures when that is longer, and never more than 100 ms. A frame then takes at most about twice what the page needs
+  anyway, plus the picture begun last. Only a frame that follows one with characters waiting is measured, so the first
+  two frames of a new text keep 4 ms.
+- A host that wants the old behaviour sets `GlyphTimePerFrame` to 4 ms. A set value is kept exactly.
+- It takes SharpAstro.Fonts 3.10, where a distance field picture costs about half as much (Fonts.Lib #65). The package
+  asks for it, so a consumer that pins SharpAstro.Fonts lower moves its pin.
+
 ## 3.4
 
 **A glyph that is already in the atlas is drawn at once while `RequestFrame` is set, however it got there**

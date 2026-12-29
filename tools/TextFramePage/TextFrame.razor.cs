@@ -49,8 +49,9 @@ public sealed partial class TextFrame : ComponentBase, IDisposable
     private int _nextCodePoint = 0x4E00;
 
     /// <summary>One text's run: the longest gap between two animation frames, the longest time in .NET from Clear to
-    /// the end of Present, and the frames until the text was complete.</summary>
-    private readonly record struct Sample(double GapMs, double NetMs, int Frames);
+    /// the end of Present, the frames until the text was complete, and the time until then, from the animation frame
+    /// before the first draw to the one after the last.</summary>
+    private readonly record struct Sample(double GapMs, double NetMs, int Frames, double CompleteMs);
 
     protected override async Task OnInitializedAsync()
     {
@@ -141,7 +142,8 @@ public sealed partial class TextFrame : ComponentBase, IDisposable
         var lines = text.Split('\n');
         double longestGap = 0, longestNet = 0;
         var frames = 0;
-        var previous = await NextFrameAsync();
+        var first = await NextFrameAsync();
+        var previous = first;
         bool complete;
         do
         {
@@ -162,7 +164,7 @@ public sealed partial class TextFrame : ComponentBase, IDisposable
             throw new InvalidOperationException($"A text was not complete after {MaxFramesPerText} frames.");
         }
 
-        return new Sample(longestGap, longestNet, frames);
+        return new Sample(longestGap, longestNet, frames, previous - first);
     }
 
     private void DrawFrame(string[] lines)
@@ -218,10 +220,12 @@ public sealed partial class TextFrame : ComponentBase, IDisposable
             var gaps = samples[i].Select(s => s.GapMs).Order().ToArray();
             var net = samples[i].Select(s => s.NetMs).Order().ToArray();
             var frames = samples[i].Select(s => s.Frames).Order().ToArray();
+            var whole = samples[i].Select(s => s.CompleteMs).Order().ToArray();
             report.AppendLine(CultureInfo.InvariantCulture,
                 $"{Counts[i]} new characters, {Rounds} rounds: longest frame median {gaps[Rounds / 2]:F0} ms, worst {gaps[^1]:F0} ms; "
                 + $"in .NET (Clear to the end of Present) median {net[Rounds / 2]:F0} ms, worst {net[^1]:F0} ms; "
-                + $"frames until complete median {frames[Rounds / 2]}, worst {frames[^1]}");
+                + $"frames until complete median {frames[Rounds / 2]}, worst {frames[^1]}; "
+                + $"time until complete median {whole[Rounds / 2]:F0} ms, worst {whole[^1]:F0} ms");
         }
 #if RELEASED_PACKAGE
         const string ranOn = "the released package SharpAstro.WebGl";
