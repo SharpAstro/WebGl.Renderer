@@ -187,6 +187,21 @@ public sealed class GlyphsOverFramesTests : IDisposable
     }
 
     [Fact]
+    public void AfterAFrameGivenUpHalfWay_NothingIsLeftOfWhatTheOneBeforeItTook()
+    {
+        _renderer.RequestFrame = () => _requests++;
+        SlowFrame(Sixty, 50);
+        SlowFrame(Sixty, 50);
+
+        // Cleared and never presented, with nothing of it waiting.
+        _renderer.Clear(new RGBAColor32(0, 0, 0, 255));
+        _renderer.GlyphTimePerFrame.ShouldBe(Ms(55), "the frame given up still has the figure");
+
+        SlowFrame(Sixty, 50).ShouldBe(4);
+        _renderer.GlyphTimePerFrame.ShouldBe(Ms(4), "it follows a frame that waited for nothing, so it is not measured");
+    }
+
+    [Fact]
     public void AnEmojisTime_IsNotTakenForThePages()
     {
         _renderer.RequestFrame = () => _requests++;
