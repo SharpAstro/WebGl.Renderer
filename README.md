@@ -71,6 +71,11 @@ Here `self` is a `DotNetObjectReference` to the component whose `[JSInvokable] D
 `Present`. Leave `RequestFrame` null (the default), or set it to null for one frame, to get every picture at once, as a
 capture of a single frame needs.
 
+Left alone, `GlyphTimePerFrame` is 4 ms, or what the last frame took without its pictures when that is longer, and never
+more than 100 ms. A page that takes 60 ms to repaint therefore spends about that on pictures too, so that the text does
+not cost one repaint for each character. The first two frames of a new text have 4 ms, since only a frame that follows
+one with characters waiting is measured. Set the property to have the same time in every frame.
+
 A picture already in the atlas, however it got there (a call on `Atlas`, a pre-baked `.sdfg`, `PrimeFonts`), is drawn
 at once. Those of a `.sdfg` count from the frame after its first use, or at once after `PrimeFonts` (up to 96 glyphs are
 inserted per frame, and `PrimeFonts` runs at most 8 such rounds).

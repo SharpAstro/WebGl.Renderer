@@ -27,3 +27,7 @@ one run with Ctrl+C before the other: both use that address.
 - Compare the two SHA-256 lines only from the same browser on the same computer.
 - On this source the page sets `RequestFrame`, so a new text fills in over several frames: watch that the characters
   appear in their places and nothing moves. "frames until complete" says how many it took.
+- "time until complete" is how long the reader waits for the whole text (WebGl.Renderer #37).
+- This page repaints in very little time, so a frame here stays near the 4 ms that pictures always get, and the time
+  until complete shows mostly how much cheaper a picture became with SharpAstro.Fonts 3.10. What a frame gains from a
+  long repaint (3.5 gives the pictures as long as the page needs) shows only on a page that has one.

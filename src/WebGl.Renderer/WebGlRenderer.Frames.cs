@@ -7,6 +7,14 @@ public sealed partial class WebGlRenderer
 {
     private readonly FrameGlyphs _frameGlyphs = new();
 
+    // A frame's time for pictures while the host has not set one: at least the first, and at most the second, so that one
+    // slow frame (a garbage collection) does not hold the next one for as long.
+    private static readonly TimeSpan LeastGlyphTimePerFrame = TimeSpan.FromMilliseconds(4);
+    private static readonly TimeSpan MostGlyphTimePerFrame = TimeSpan.FromMilliseconds(100);
+
+    // The host's own value, which turns the rule off.
+    private TimeSpan? _glyphTimePerFrame;
+
     // How many frames since the last complete one found no room in the atlas.
     private int _noRoomFrames;
 
@@ -34,18 +42,28 @@ public sealed partial class WebGlRenderer
             if (value is null)
             {
                 // Nothing waits for a host that gets every picture at once.
-                _frameGlyphs.Waiting = false;
+                _frameGlyphs.Forget();
                 _noRoomFrames = 0;
             }
         }
     }
 
     /// <summary>
-    /// The time one frame spends on pictures of new characters while <see cref="RequestFrame"/> is set, 4 ms by
-    /// default. A frame always makes at least one. An emoji is made at once, since its size is known only from its
-    /// picture, and its time counts.
+    /// The time one frame spends on pictures of new characters while <see cref="RequestFrame"/> is set. A frame always
+    /// makes at least one. An emoji is made at once, since its size is known only from its picture, and its time counts.
+    /// <para>Left alone, it is 4 ms, or what the last frame took from <see cref="Clear"/> to the end of
+    /// <see cref="Present"/> without its pictures when that is longer, and never more than 100 ms. So a page that takes
+    /// long to repaint gets several pictures out of one repaint, and a frame takes at most about twice what the page
+    /// needs anyway, plus the picture begun last. Only a frame that follows one with characters waiting is measured: the
+    /// first two frames of a new text have 4 ms. Read after <see cref="Present"/>, it is the time of the next frame.</para>
+    /// <para>Once set, it is that value in every frame.</para>
     /// </summary>
-    public TimeSpan GlyphTimePerFrame { get; set; } = TimeSpan.FromMilliseconds(4);
+    public TimeSpan GlyphTimePerFrame
+    {
+        get => _glyphTimePerFrame ?? TimeSpan.FromTicks(
+            Math.Clamp(_frameGlyphs.Rest.Ticks, LeastGlyphTimePerFrame.Ticks, MostGlyphTimePerFrame.Ticks));
+        set => _glyphTimePerFrame = value;
+    }
 
     /// <summary>
     /// Whether this frame left a character for a later one, for a host that draws until all is there. Only ever true

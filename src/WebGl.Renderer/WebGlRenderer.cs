@@ -138,6 +138,8 @@ public sealed partial class WebGlRenderer : Renderer<WebGlContext>
             CollectionsMarshal.AsSpan(Surface.Commands),
             CollectionsMarshal.AsSpan(Surface.Vertices));
         AskForTheRest();
+        // After the asking, which decides whether anything is left waiting.
+        _frameGlyphs.End();
     }
 
     public override void Resize(uint width, uint height)

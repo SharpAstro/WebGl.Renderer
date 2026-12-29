@@ -13,6 +13,8 @@ namespace WebGl.Renderer.Tests;
 /// <summary>
 /// With <see cref="WebGlRenderer.RequestFrame"/> set, the pictures of new characters are made over several frames.
 /// The clock moves one millisecond at each reading, so a picture costs one millisecond and nothing waits on a real one.
+/// A frame that follows one with characters waiting is measured too: after n pictures, it took n + 1 ms without them.
+/// A page with work of its own is the clock moved by hand between two draws.
 /// </summary>
 public sealed class GlyphsOverFramesTests : IDisposable
 {
@@ -22,6 +24,9 @@ public sealed class GlyphsOverFramesTests : IDisposable
 
     // Ten different characters, none of them blank.
     private const string Ten = "abcdefghij";
+
+    // Sixty, the ten above among them: more than any frame of a slow page here makes.
+    private const string Sixty = Ten + "klmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ01234567";
 
     private readonly FakeWebGlBridge _bridge = new();
     private readonly WebGlRenderer _renderer;
@@ -102,6 +107,104 @@ public sealed class GlyphsOverFramesTests : IDisposable
         _requests.ShouldBe(frames - 1);
         _clock.Readings.ShouldBe(readings, "a glyph known to be there is not timed");
         _bridge.Flushes[^1].Vertices.ShouldBe(allAtOnce.Flushes[^1].Vertices);
+    }
+
+    [Fact]
+    public void APageThatTakesLonger_GetsMorePictures_FromTheThirdFrameOn()
+    {
+        _renderer.RequestFrame = () => _requests++;
+
+        // The page takes 20 ms of its own in every frame. The first two still have 4 ms.
+        SlowFrame(Sixty, 20).ShouldBe(4);
+        _renderer.GlyphTimePerFrame.ShouldBe(Ms(4), "the first frame of a text is not measured");
+        SlowFrame(Sixty, 20).ShouldBe(4);
+
+        // Frame two took its 20 ms and the 5 ms around its four pictures.
+        _renderer.GlyphTimePerFrame.ShouldBe(Ms(25));
+        SlowFrame(Sixty, 20).ShouldBe(25);
+    }
+
+    [Fact]
+    public void ASlowFrame_GivesTheNextOneNoMoreThanTheLimit()
+    {
+        _renderer.RequestFrame = () => _requests++;
+
+        SlowFrame(Sixty, 1000);
+        SlowFrame(Sixty, 1000);
+
+        _renderer.GlyphsWaiting.ShouldBeTrue();
+        _renderer.GlyphTimePerFrame.ShouldBe(Ms(100));
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(2, 2)]
+    [InlineData(7, 7)]
+    public void ASetTime_IsKept_BesideASlowPage(int milliseconds, int pictures)
+    {
+        _renderer.RequestFrame = () => _requests++;
+        _renderer.GlyphTimePerFrame = Ms(milliseconds);
+
+        for (var frame = 1; frame <= 4; frame++)
+        {
+            SlowFrame(Sixty, 50).ShouldBe(pictures);
+            _renderer.GlyphTimePerFrame.ShouldBe(Ms(milliseconds));
+        }
+    }
+
+    [Fact]
+    public void AfterACompleteText_TheNextOneStartsAtFourMilliseconds()
+    {
+        _renderer.RequestFrame = () => _requests++;
+        SlowFrame(Ten, 50);
+        SlowFrame(Ten, 50);
+        _renderer.GlyphTimePerFrame.ShouldBe(Ms(55));
+        SlowFrame(Ten, 50);
+        _renderer.GlyphsWaiting.ShouldBeFalse();
+        _renderer.GlyphTimePerFrame.ShouldBe(Ms(4));
+
+        // The frame that brings new characters follows a complete one, so no clock is read but for its pictures.
+        var readings = _clock.Readings;
+        SlowFrame(Sixty, 50).ShouldBe(4);
+        _clock.Readings.ShouldBe(readings + 2 * 4);
+    }
+
+    [Fact]
+    public void SettingRequestFrameToNull_ForgetsWhatTheLastFrameTook()
+    {
+        _renderer.RequestFrame = () => _requests++;
+        SlowFrame(Sixty, 50);
+        SlowFrame(Sixty, 50);
+        _renderer.GlyphTimePerFrame.ShouldBe(Ms(55));
+
+        _renderer.RequestFrame = null;
+
+        _renderer.GlyphTimePerFrame.ShouldBe(Ms(4));
+        _renderer.RequestFrame = () => _requests++;
+        var readings = _clock.Readings;
+        SlowFrame(Sixty, 50).ShouldBe(4);
+        _clock.Readings.ShouldBe(readings + 2 * 4);
+    }
+
+    [Fact]
+    public void AnEmojisTime_IsNotTakenForThePages()
+    {
+        _renderer.RequestFrame = () => _requests++;
+        Frame(_renderer, Ten);
+
+        // In the second frame an emoji is made that takes 30 ms. The reading that begins it is 30 ms on as well, and
+        // that much is the page's.
+        _renderer.Clear(new RGBAColor32(0, 0, 0, 255));
+        _clock.Step = 30;
+        _renderer.DrawText("\U0001F5BC", EmojiFontPath, 32f, Ink, Rect(0, 0, 400, 300), TextAlign.Near);
+        _clock.Step = 1;
+        Draw(_renderer, Ten);
+        _renderer.Present();
+
+        _renderer.ColorGlyphAtlas.PicturesMade.ShouldBe(1);
+        _renderer.GlyphsWaiting.ShouldBeTrue();
+        // 30 before the emoji, and 1 before and 1 after the one letter. With the emoji's own 30 ms it would be 62.
+        _renderer.GlyphTimePerFrame.ShouldBe(Ms(32));
     }
 
     [Fact]
@@ -333,6 +436,20 @@ public sealed class GlyphsOverFramesTests : IDisposable
         renderer.Present();
     }
 
+    // A frame of a page that has work of its own, between a first draw and the text's: how many pictures it made.
+    private int SlowFrame(string text, int ownMilliseconds)
+    {
+        var held = _renderer.Atlas.Footprint.Glyphs;
+        _renderer.Clear(new RGBAColor32(0, 0, 0, 255));
+        _renderer.FillRectangle(Rect(0, 0, 10, 10), Ink);
+        _clock.Advance(ownMilliseconds);
+        Draw(_renderer, text);
+        _renderer.Present();
+        return _renderer.Atlas.Footprint.Glyphs - held;
+    }
+
+    private static TimeSpan Ms(int milliseconds) => TimeSpan.FromMilliseconds(milliseconds);
+
     // The top left and bottom right corner of every glyph quad the last frame drew.
     private static List<(float X0, float Y0, float X1, float Y1)> Quads(FakeWebGlBridge bridge)
     {
@@ -357,10 +474,16 @@ public sealed class GlyphsOverFramesTests : IDisposable
 
         public override long TimestampFrequency => 1000;
 
+        /// <summary>How far each reading moves the clock.</summary>
+        public int Step { get; set; } = 1;
+
+        /// <summary>Time that passes with no reading.</summary>
+        public void Advance(int milliseconds) => _now += milliseconds;
+
         public override long GetTimestamp()
         {
             Readings++;
-            return ++_now;
+            return _now += Step;
         }
     }
 

@@ -2,7 +2,8 @@ namespace WebGl.Renderer;
 
 /// <summary>
 /// What the frame being drawn has spent on pictures of new characters, and whether any had to wait. Held by the renderer
-/// and by the colour-glyph atlas, which both make pictures. All on the browser's one thread.
+/// and by the colour-glyph atlas, which both make pictures. All on the browser's one thread. Also what the last frame
+/// took apart from its pictures, which is what the next one may spend on them.
 /// </summary>
 internal sealed class FrameGlyphs
 {
@@ -25,10 +26,37 @@ internal sealed class FrameGlyphs
     /// <summary>Whether the atlas had no room for a picture in this frame. It wipes itself when the next one starts.</summary>
     public bool NoRoom { get; set; }
 
+    /// <summary>What the last frame took from <see cref="Start"/> to <see cref="End"/> without its pictures. Zero unless
+    /// that frame and the one before it both left characters waiting.</summary>
+    public TimeSpan Rest { get; private set; }
+
+    // When this frame started, for one that is measured.
+    private long? _began;
+
     public void Start()
     {
+        // Measured only while a text is coming in: any other frame reads no clock here. A frame before that waited for
+        // nothing and had no End, because it was given up half way, leaves no figure either.
+        if (!Waiting) Rest = TimeSpan.Zero;
+        _began = Timed && Waiting ? Clock.GetTimestamp() : null;
         Spent = TimeSpan.Zero;
         MadeOne = Waiting = NoRoom = false;
+    }
+
+    /// <summary>The frame is done. With nothing left waiting, the next new text starts with no figure.</summary>
+    public void End()
+    {
+        if (!Waiting) Rest = TimeSpan.Zero;
+        else if (_began is { } began) Rest = Clock.GetElapsedTime(began) - Spent;
+        _began = null;
+    }
+
+    /// <summary>Nothing waits and nothing is measured: for a host that stops taking another frame.</summary>
+    public void Forget()
+    {
+        Waiting = false;
+        Rest = TimeSpan.Zero;
+        _began = null;
     }
 
     /// <summary>Call before making a picture, and hand the result to <see cref="Stop"/> after.</summary>
