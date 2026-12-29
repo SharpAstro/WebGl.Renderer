@@ -14,6 +14,9 @@
     <PackageVersion Include="SharpAstro.Png" Version="4.7.*" />
     <PackageVersion Include="SharpAstro.Svg" Version="4.7.*" />
     <PackageVersion Include="SharpAstro.Vector" Version="4.7.*" />
+    <!-- SharpAstro.DIR 14.16 depends on SharpAstro.Fonts 3.7. 3.10 is where a distance field picture costs about half
+         as much to make (Fonts.Lib #65), which a new Chinese character in the browser is waiting for. -->
+    <PackageVersion Include="SharpAstro.Fonts" Version="3.10.*" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.9" />
   </ItemGroup>
 </Project>

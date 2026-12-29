@@ -63,6 +63,8 @@
     <PackageReference Include="SharpAstro.Png" />
     <PackageReference Include="SharpAstro.Svg" />
     <PackageReference Include="SharpAstro.Vector" />
+    <!-- And the Fonts pin, above what DIR.Lib asks for. -->
+    <PackageReference Include="SharpAstro.Fonts" />
   </ItemGroup>
 
   <ItemGroup>
